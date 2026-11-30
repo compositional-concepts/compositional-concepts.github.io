@@ -1,0 +1,468 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>COIN video</title>
+<style>
+  @font-face { font-family:"Plex"; font-weight:400; src:url("fonts/IBMPlexSans-Regular.ttf"); }
+  @font-face { font-family:"Plex"; font-weight:500; src:url("fonts/IBMPlexSans-Medium.ttf"); }
+  @font-face { font-family:"Plex"; font-weight:600; src:url("fonts/IBMPlexSans-SemiBold.ttf"); }
+  @font-face { font-family:"Plex"; font-weight:700; src:url("fonts/IBMPlexSans-Bold.ttf"); }
+  html, body { margin:0; background:#fff; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#fff; font-family:"Plex",sans-serif; color:#1f2933; }
+  #svg { position:absolute; left:0; top:0; }
+  #clips canvas { position:absolute; border-radius:14px; background:#111; }
+  .cap { position:absolute; left:60px; right:60px; top:36px; background:#fff; border-radius:18px; white-space:nowrap;
+         box-shadow:0 2px 18px rgba(20,30,45,.10), 0 0 0 1px rgba(20,30,45,.05);
+         padding:19px 34px 21px; font-size:41px; line-height:1.3; letter-spacing:-0.012em; }
+  .cap b { font-weight:600; }
+  .sub b { font-weight:700; color:#1f2933; }
+  .sub { position:absolute; left:94px; top:146px; font-size:31px; line-height:1.32; font-weight:500; color:#46515d; white-space:nowrap; letter-spacing:-0.005em; }
+  .stepn { display:inline-block; width:38px; height:38px; line-height:38px; border-radius:50%; background:#E2A32B; color:#fff; text-align:center; font-size:22px; font-weight:700; margin-right:12px; vertical-align:2px; }
+  .num { display:inline-block; width:54px; height:54px; line-height:54px; border-radius:50%; background:#1f2933; color:#fff;
+         text-align:center; font-size:30px; font-weight:600; margin-right:18px; vertical-align:3px; }
+  #end { position:absolute; inset:0; background:rgba(22,26,32,.91); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #end .ttl { font-size:86px; font-weight:700; letter-spacing:-0.022em; line-height:1.18; }
+  #end .url { font-size:40px; margin-top:58px; }
+  #end .url span { color:#F2B441; background:rgba(242,180,65,.14); border:2px solid rgba(242,180,65,.55); border-radius:12px; padding:4px 16px; font-weight:600; }
+  text { font-family:"Plex",sans-serif; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="svg" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
+  <div id="clips"></div>
+  <div id="caps"></div>
+  <div id="end" style="opacity:0"><div class="ttl">Few-shot Task Learning via<br>Compositional Concept Inference</div><div class="url">Learn more at <span id="endurl"></span></div></div>
+</div>
+<script src="clips.js"></script>
+<script src="navdata.js"></script>
+<script src="shapesdata.js"></script>
+<script src="meshdata.js"></script>
+<script src="taskdata.js"></script>
+<script>
+/* ---------------------------------------------------------------- palette (from the paper's figures) */
+const C = {
+  ink:'#1f2933', muted:'#6b7480', rule:'#d9dde3', panel:'#f5f6f8',
+  blue:'#5F8AD0', blueSoft:'#E9F0FB', blueDeep:'#3F66A8',
+  amber:'#E2A32B', amberSoft:'#FCE3B4', amberDeep:'#B97D0C',
+  salmon:'#F28D82', salmonDeep:'#D4675B', green:'#92CD8A', tan:'#EBA86D', lav:'#C893DA', slate:'#8894A6',
+  circle:'#86C464', tri:'#D4579A', square:'#4A8FE0',
+  cA:'#8A63D2', cAtext:'#6E48B8', cB:'#17A398', cBtext:'#0E857C', bad:'#C0453A',
+};
+const URL_TEXT = 'compositional-concepts.github.io';
+const DETAIL = location.search.indexOf('detail')>=0;   // website version of the training slide
+
+/* ---------------------------------------------------------------- helpers */
+const NS='http://www.w3.org/2000/svg'; const svg=document.getElementById('svg');
+function E(tag, attrs={}, parent=svg, text){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!==undefined) e.textContent=text; parent.appendChild(e); return e; }
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=cl(x); return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+const lin=(t,a,b)=>cl((t-a)/(b-a)); const pr=(t,a,b)=>ease(lin(t,a,b)); const lerp=(a,b,u)=>a+(b-a)*u;
+const vis=(t,a,b,fi=.45,fo=.4)=>Math.min(lin(t,a,a+fi),1-lin(t,b-fo,b));
+const win=(t,a,b,f=.35)=>Math.min(lin(t,a,a+f),1-lin(t,b-f,b));
+const op=(el,v)=>el.setAttribute('opacity',cl(v).toFixed(3));
+function hexmix(h1,h2,u){ const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)); const a=p(h1),b=p(h2); return '#'+a.map((v,i)=>Math.round(lerp(v,b[i],u)).toString(16).padStart(2,'0')).join(''); }
+function rnd(seed){ let x=Math.sin(seed*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+function T(parent,x,y,str,size,o={}){ return E('text',Object.assign({x,y,'font-size':size,fill:o.fill||C.ink,'text-anchor':o.anchor||'start','font-weight':o.weight||400,'letter-spacing':o.ls||0},o.extra||{}),parent,str); }
+function label(parent,x,y,str,o={}){ return T(parent,x,y,str.toUpperCase(),o.size||21,{fill:o.fill||C.muted,anchor:o.anchor||'start',weight:600,ls:'0.09em'}); }
+function card(parent,x,y,w,h,o={}){ return E('rect',{x,y,width:w,height:h,rx:o.rx||16,fill:o.fill||'#fff',stroke:o.stroke||C.rule,'stroke-width':o.sw||2},parent); }
+function dash(parent,color,w=4){ return E('line',{stroke:color,'stroke-width':w,'stroke-dasharray':'10 9','stroke-linecap':'round'},parent); }
+function setLine(l,a,b){ l.setAttribute('x1',a[0]); l.setAttribute('y1',a[1]); l.setAttribute('x2',b[0]); l.setAttribute('y2',b[1]); }
+function Arrow(parent,color,w=7){ const g=E('g',{},parent); const l=E('line',{stroke:color,'stroke-width':w,'stroke-linecap':'round'},g); const h=E('polygon',{fill:color},g);
+  return { g, set(a,b,u=1){ const x=lerp(a[0],b[0],u), y=lerp(a[1],b[1],u); const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1; const ux=dx/L, uy=dy/L; const hl=Math.min(w*3.2, L*u*0.6+0.01), hw=hl*0.62;
+      const bx=x-ux*hl, by=y-uy*hl; setLine(l,a,[bx,by]); h.setAttribute('points',`${x},${y} ${bx-uy*hw},${by+ux*hw} ${bx+uy*hw},${by-ux*hw}`); g.setAttribute('opacity', u<=0.001?0:1); } };
+}
+function DArrow(parent,x1,x2,y,color,w=5){ const hl=w*3.4, hw=hl*0.6; E('line',{x1:x1+hl,y1:y,x2:x2-hl,y2:y,stroke:color,'stroke-width':w,'stroke-dasharray':`${w*0.6} ${w*2.2}`,'stroke-linecap':'round'},parent); E('polygon',{points:`${x1},${y} ${x1+hl},${y-hw} ${x1+hl},${y+hw}`,fill:color},parent); E('polygon',{points:`${x2},${y} ${x2-hl},${y-hw} ${x2-hl},${y+hw}`,fill:color},parent); }
+function chip(parent,cx,y,w,str,col,txt,size=29){ const g=E('g',{},parent); E('rect',{x:cx-w/2,y,width:w,height:54,rx:27,fill:hexmix('#ffffff',col,0.14),stroke:col,'stroke-width':2.5},g); T(g,cx,y+27+size*0.35,str,size,{anchor:'middle',fill:txt,weight:600}); return g; }
+function pi0(parent,x,y,size,o={}){ const t=T(parent,x,y,(o.pre||'')+'π',size,o); E('tspan',{'font-size':size*0.7,dy:size*0.24},t,'0'); if(o.post){ E('tspan',{dy:-size*0.24},t,o.post); } return t; }
+
+/* shapes from the object-rearrangement domain: state = [[x,y,size,angle] circle, triangle, square] in [0,5] (y up) */
+function Shapes(parent,x0,y0,size,k=1){ const g=E('g',{},parent); const s=size/5.8;
+  const c=E('circle',{fill:C.circle},g), t=E('polygon',{fill:C.tri},g), q=E('polygon',{fill:C.square},g);
+  const P=(x,y)=>[x0+(x+0.4)*s, y0+size-(y+0.4)*s];
+  const poly=(cx,cy,r,a,n,off)=>Array.from({length:n},(_,i)=>{ const th=a+off+i*2*Math.PI/n; return `${(cx+r*Math.cos(th)).toFixed(1)},${(cy-r*Math.sin(th)).toFixed(1)}`; }).join(' ');
+  return { g, P:(p)=>P(p[0],p[1]), set(st){ const [cx,cy]=P(st[0][0],st[0][1]); c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.setAttribute('r',st[0][2]*s*k);
+      const [tx,ty]=P(st[1][0],st[1][1]); t.setAttribute('points',poly(tx,ty,st[1][2]*s*k,st[1][3],3,0));
+      const [qx,qy]=P(st[2][0],st[2][1]); q.setAttribute('points',poly(qx,qy,st[2][2]*s*k,st[2][3],4,Math.PI/4)); } };
+}
+const mixS=(a,b,u)=>a.map((sh,i)=>sh.map((v,j)=>lerp(v,b[i][j],u)));
+/* latent drawn as a column vector of shaded cells */
+function Vector(parent,x,y,cell,n,color,seed){ const g=E('g',{},parent); const cells=[]; const fin=[];
+  for(let i=0;i<n;i++){ fin.push(0.18+0.75*rnd(seed*17+i*3.1)); cells.push(E('rect',{x:x,y:y+i*cell,width:cell,height:cell,fill:'#fff',stroke:'#fff','stroke-width':Math.max(2,cell*0.055),rx:cell*0.09},g)); }
+  const bw=cell*0.18, pad=cell*0.125, H=n*cell;
+  const br=(sx,dir)=>E('path',{d:`M ${sx+dir*bw} ${y-pad} H ${sx} V ${y+H+pad} H ${sx+dir*bw}`,fill:'none',stroke:C.ink,'stroke-width':Math.max(2.5,cell*0.07),'stroke-linecap':'round','stroke-linejoin':'round'},g);
+  br(x-pad-2,1); br(x+cell+pad+2,-1);
+  return { g, cx:x+cell/2, top:y, bottom:y+H, set(u,time){ for(let i=0;i<n;i++){ const k=cl(u*n-i); const flick=0.15+0.8*rnd(seed*5+i*7+Math.floor(time*14)); const a=lerp(flick,fin[i],ease(cl(u*1.25-0.25))); cells[i].setAttribute('fill',hexmix('#ffffff',color,a*k)); } g.setAttribute('opacity',cl(u*6)); } };
+}
+/* clips drawn on canvases from preloaded frame sequences */
+const clipLayer=document.getElementById('clips'); const IMGS={};
+function Clip(name,x,y,w,h,crop={sy:0,sh:480}){ const cv=document.createElement('canvas'); cv.width=480; cv.height=Math.round(480*h/w); Object.assign(cv.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',opacity:0}); clipLayer.appendChild(cv); const ctx=cv.getContext('2d'); let last=-1;
+  return { el:cv, show(o){ cv.style.opacity=cl(o).toFixed(3); }, frame(tt,speed=20,loop=false){ const fr=IMGS[name]; if(!fr||!fr.length) return; let i=Math.floor(Math.max(0,tt)*speed); i=loop? i%fr.length : Math.min(i,fr.length-1); if(i!==last){ ctx.drawImage(fr[i],0,crop.sy,480,crop.sh,0,0,cv.width,cv.height); last=i; } } };
+}
+async function preload(){ const jobs=[]; for(const name in CLIPS){ IMGS[name]=[]; for(let i=1;i<=CLIPS[name];i++){ const im=new Image(); im.src=`clips/${name}/${String(i).padStart(4,'0')}.jpg`; IMGS[name].push(im); jobs.push(im.decode().catch(()=>{})); } }
+  ['img/nav_plate.png','img/nav_agent.png','logo/harvard_logo.svg'].forEach(s=>{ const im=new Image(); im.src=s; jobs.push(im.decode().catch(()=>{})); });
+  jobs.push(document.fonts.load('400 20px Plex'),document.fonts.load('500 20px Plex'),document.fonts.load('600 20px Plex'),document.fonts.load('700 20px Plex')); await Promise.all(jobs); await document.fonts.ready; }
+/* one-line captions */
+const capLayer=document.getElementById('caps'); const CAPS=[];
+function caption(a,b,html){ const d=document.createElement('div'); d.className='cap'; d.innerHTML=html; d.style.opacity=0; capLayer.appendChild(d); CAPS.push({a,b,d}); }
+const SUBS=[]; function sub(a,b,html){ const d=document.createElement('div'); d.className='sub'; d.innerHTML=html; d.style.opacity=0; capLayer.appendChild(d); SUBS.push({a,b,d}); }
+const hl=(s,c)=>`<b style="color:${c}">${s}</b>`;
+function axes(g,x,y,w,h,o){ E('line',{x1:x,y1:y+h,x2:x+w,y2:y+h,stroke:C.ink,'stroke-width':3},g); E('line',{x1:x,y1:y,x2:x,y2:y+h,stroke:C.ink,'stroke-width':3},g);
+  (o.yticks||[]).forEach(v=>{ const yy=y+h-(v-o.y0)/(o.y1-o.y0)*h; E('line',{x1:x,y1:yy,x2:x+w,y2:yy,stroke:'#e7eaee','stroke-width':2},g); T(g,x-14,yy+9,o.fmt?o.fmt(v):String(v),o.ts||26,{anchor:'end',fill:C.muted}); }); }
+
+/* ---------------------------------------------------------------- timeline */
+const TL={ title:[0,3.2], mot:[3.2,10.2], m1:[10.2,18.8], m2:[18.8,27.4], train:[27.4,36.8], find:[36.8,40.4], f1a:[40.4,48.4], f1o:[48.4,58.4], f1b:[58.4,69.0], f2:[69.0,77.4], f3:[77.4,90.8], end:[90.8,94.4] };
+const DURATION=TL.end[1]; const UPD=[];
+
+/* real data from the domain */
+const DEMOS=[SH.demos[0],SH.demos[2],SH.demos[3]];         // demonstrations of "triangle right of square" and "circle above square"
+const FINAL=SH.gen[1];                                      // an arrangement generated by COIN for that task
+const START=[[FINAL[0][0]-2.2,FINAL[0][1]-0.3,FINAL[0][2],0],[FINAL[1][0]-0.2,FINAL[1][1]+2.3,FINAL[1][2],FINAL[1][3]+1.2],[FINAL[2][0]+1.5,FINAL[2][1]+1.3,FINAL[2][2],FINAL[2][3]-0.9]];
+
+function ArrangeDemo(parent,x,y,size,fin=FINAL,start=START,cardW=size){ const g=E('g',{},parent); card(g,x-(cardW-size)/2,y,cardW,size); const dA=dash(g,C.cA), dB=dash(g,C.cB); const sh=Shapes(g,x,y,size);
+  return { g, set(u){ const p=mixS(start,fin,ease(u)); sh.set(p); const k=cl((u-0.85)/0.15); setLine(dA,sh.P(p[2]),sh.P(p[1])); setLine(dB,sh.P(p[2]),sh.P(p[0])); op(dA,k); op(dB,k); } };
+}
+/* the real navigation scene, with the agent moving to its goal inside it */
+const NAVSPR={x:156,y:47,w:74,h:89,W:420,H:244};
+function NavScene(parent,x0,y0,w,hc,cx0=0,cw=NAVSPR.W){ const k=w/cw, x=x0-cx0*k, hFull=NAVSPR.H*k, h=hc||hFull, y=y0-(hFull-h)*0.42; const g=E('g',{},parent); const id='navclip'+Math.round(x0)+'_'+Math.round(y0); const cp=E('clipPath',{id},g); E('rect',{x:x0,y:y0,width:w,height:h,rx:14},cp);
+  const gi=E('g',{'clip-path':`url(#${id})`},g); E('image',{href:'img/nav_plate.png',x,y,width:NAVSPR.W*k,height:hFull,preserveAspectRatio:'none'},gi);
+  const trail=E('line',{stroke:'#fff','stroke-width':3.5*k,'stroke-dasharray':`${1*k} ${8*k}`,'stroke-linecap':'round',opacity:0.9},gi);
+  const ag=E('image',{href:'img/nav_agent.png',width:NAVSPR.w*k,height:NAVSPR.h*k},gi);
+  const sx=x+NAVSPR.x*k, sy=y+NAVSPR.y*k, dx=-50*k, dy=14*k, fx=sx+NAVSPR.w*k/2, fy=sy+NAVSPR.h*k*0.88;
+  return { g, h, set(u){ const e=ease(u); ag.setAttribute('x',sx+dx*e); ag.setAttribute('y',sy+dy*e); setLine(trail,[fx,fy],[fx+dx*e,fy+dy*e]); op(trail,e>0.02?0.9:0); } };
+}
+let IMGN=0;
+function img(parent,href,x,y,w,h,rx=14){ const id='imgclip'+(IMGN++); const cp=E('clipPath',{id},parent); E('rect',{x,y,width:w,height:h,rx},cp); return E('image',{href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid slice','clip-path':`url(#${id})`},parent); }
+
+/* ================================================================ title */
+(function(){ const [a,b]=TL.title; const g=E('g');
+  const sh=E('g',{},g); E('circle',{cx:820,cy:232,r:36,fill:C.circle},sh); E('rect',{x:926,y:198,width:68,height:68,fill:C.square,transform:'rotate(14 960 232)'},sh); E('polygon',{points:'1140,232 1070,192 1070,272',fill:C.tri},sh);
+  T(g,960,460,'Few-shot Task Learning via',90,{anchor:'middle',weight:700,ls:'-0.022em'});
+  T(g,960,572,'Compositional Concept Inference',90,{anchor:'middle',weight:700,ls:'-0.022em'});
+  T(g,960,654,'NeurIPS 2026',40,{anchor:'middle',fill:C.muted});
+  ['Hanming Ye','Yiding Song','Yilun Du'].forEach((n,i)=>T(g,960+(i-1)*340,776,n,46,{anchor:'middle',weight:500}));
+  E('image',{href:'logo/harvard_logo.svg',x:960-164,y:836,width:328,height:90},g);
+  UPD.push(t=>{ op(g,1-lin(t,b-0.45,b)); });
+})();
+
+/* ================================================================ motivation */
+(function(){ const [a,b]=TL.mot; const g=E('g');
+  caption(a,b,`Given a new task, how do we learn it from ${hl('just a few demonstrations','#B97D0C')}?`);
+  const NX0=22, NW=380;                                  // widest crop of the navigation scene that still shows both bowls
+  const X=[60,670,1280], W=580, Hh=Math.round(W*NAVSPR.H/NW), Y=384;   // three pictures of the same size
+  const tags=['Object rearrangement','Goal-oriented navigation','Robot manipulation'];
+  const ins=[['“Triangle right of the square,','circle above the square.”'],['“Go to the red bowl.”'],['“Put the black bowl on the plate.”']];
+  const groups=X.map((x,i)=>{ const gi=E('g',{},g); label(gi,x,Y-18,tags[i]); ins[i].forEach((s,k)=>T(gi,x+W/2,Y+Hh+62+k*46,s,35,{anchor:'middle'})); return gi; });
+  const arr=ArrangeDemo(groups[0],X[0]+(W-Hh)/2,Y,Hh,FINAL,START,W);
+  const nav=NavScene(groups[1],X[1],Y,W,0,NX0,NW);
+  const clip=Clip('demo_009',X[2],Y,W,Hh,{sy:112,sh:Math.round(480*Hh/W)});
+  UPD.push(t=>{ const v=vis(t,a,b); op(g,v); const lt=t-a;
+    groups.forEach((gi,i)=>op(gi,lin(lt,0.3+i*0.35,0.8+i*0.35)));
+    arr.set(lin(lt,1.0,3.4)); nav.set(lin(lt,1.6,4.6));
+    clip.show(v*lin(lt,1.0,1.5)); clip.frame(lt-1.1,30); });
+})();
+
+/* ================================================================ method: infer, then compose (shared pipeline) */
+(function(){ const [a1,b1]=TL.m1, [a2,b2]=TL.m2; const root=E('g'); const g=E('g',{},root);
+  caption(a1,b1,`First, ${hl('infer the concepts','#B97D0C')} behind the demonstrations.`);
+  caption(a2,b2,`Then ${hl('compose','#3F66A8')} them: one prediction per concept, added together.`);
+  const DX=70, DS=190, DY=[282,492,702];
+  const taskT=E('g',{},root); T(taskT,462,590,'“Arrange three',37,{anchor:'end',weight:500}); T(taskT,462,638,'shapes as such.”',37,{anchor:'end',weight:500});
+  const lblD=label(g,DX,256,'Demonstrations');
+  const demos=DY.map((y,i)=>{ const gi=E('g',{},g); card(gi,DX,y,DS,DS); const dA=dash(gi,C.cA), dB=dash(gi,C.cB); const sh=Shapes(gi,DX,y,DS); sh.set(DEMOS[i]); setLine(dA,sh.P(DEMOS[i][2]),sh.P(DEMOS[i][1])); setLine(dB,sh.P(DEMOS[i][2]),sh.P(DEMOS[i][0])); return {gi,dA,dB}; });
+  const enc=E('g',{},g);
+  E('path',{d:'M 345 350 L 520 440 Q 540 450 540 472 L 540 688 Q 540 710 520 720 L 345 810 Q 325 820 325 798 L 325 362 Q 325 340 345 350 Z',fill:C.amberSoft,stroke:C.amber,'stroke-width':6,'stroke-linejoin':'round'},enc);
+  T(enc,432,594,'Encoder',38,{anchor:'middle',weight:600});
+  const demoArrows=DY.map(y=>{ const A=Arrow(g,'#9aa3ad',5); A.y=y+DS/2; return A; });
+  const lblZ=label(g,668,372,'Concept latents',{anchor:'middle'});
+  const z1=Vector(g,592,412,56,6,C.cA,1), z2=Vector(g,690,412,56,6,C.cB,2);
+  const zn1=T(g,z1.cx,788,'z',36,{anchor:'middle',weight:600,fill:C.cAtext}); E('tspan',{'font-size':24,dy:9},zn1,'1');
+  const zn2=T(g,z2.cx,788,'z',36,{anchor:'middle',weight:600,fill:C.cBtext}); E('tspan',{'font-size':24,dy:9},zn2,'2');
+  const chipA=chip(g,668,820,400,'triangle right of square',C.cA,C.cAtext), chipB=chip(g,668,886,400,'circle above square',C.cB,C.cBtext);
+  const pulseA=E('circle',{r:13,fill:C.cA},g), pulseB=E('circle',{r:13,fill:C.cB},g);
+  const pol=E('g',{},g);
+  E('rect',{x:900,y:430,width:250,height:300,rx:34,fill:C.blueSoft,stroke:C.blue,'stroke-width':6},pol); T(pol,1025,572,'Diffusion',40,{anchor:'middle',weight:600}); T(pol,1025,622,'policy',40,{anchor:'middle',weight:600});
+  const inA=Arrow(pol,C.cA,5), inB=Arrow(pol,C.cB,5);
+  const ws=E('g',{},g); const WX=1250, WY=282, WS=610;
+  label(ws,WX,198,'Task goal'); card(ws,WX,WY,WS,WS);
+  const goal=(x,w,str,col,txt)=>{ const gg=E('g',{},ws); E('rect',{x,y:212,width:w,height:52,rx:26,fill:hexmix('#ffffff',col,0.14),stroke:col,'stroke-width':2.5},gg); const tt=T(gg,x+w/2,246,'',23,{anchor:'middle',fill:txt,weight:600}); const ck=E('tspan',{'fill-opacity':0},tt,'\u2713 '); E('tspan',{},tt,str); return ck; };
+  const ckA=goal(WX,332,'triangle right of square',C.cA,C.cAtext), ckB=goal(WX+342,268,'circle above square',C.cB,C.cBtext);
+  const gA=dash(ws,C.cA), gB=dash(ws,C.cB); const sh=Shapes(ws,WX,WY,WS);
+  const D=(i,j)=>FINAL[i][j]-START[i][j];
+  const WA=[[0.18,0.22],[0.82,0.78],[1,0]];   // share of each shape's move that the first concept predicts (x, y)
+  const dAv=[0,1,2].map(i=>[D(i,0)*WA[i][0],D(i,1)*WA[i][1]]), dBv=[0,1,2].map(i=>[D(i,0)-dAv[i][0],D(i,1)-dAv[i][1]]);
+  const arA=[0,1,2].map(()=>Arrow(ws,C.cA,7)), arB=[0,1,2].map(()=>Arrow(ws,C.cB,7)), arS=[0,1,2].map(()=>Arrow(ws,C.ink,8));
+  const polOut=Arrow(g,'#9aa3ad',5);
+  const eq=E('g',{},g); const et=T(eq,1025,400,'',44,{anchor:'middle',weight:600});
+  E('tspan',{},et,'ε̂ = '); E('tspan',{fill:C.cAtext},et,'ε(z'); E('tspan',{fill:C.cAtext,'font-size':28,dy:10},et,'1'); E('tspan',{fill:C.cAtext,dy:-10},et,')'); E('tspan',{},et,' + '); E('tspan',{fill:C.cBtext},et,'ε(z'); E('tspan',{fill:C.cBtext,'font-size':28,dy:10},et,'2'); E('tspan',{fill:C.cBtext,dy:-10},et,')');
+  UPD.push(t=>{ const v=Math.min(lin(t,a1,a1+0.45),1-lin(t,b2-0.4,b2)); op(root,v); if(v<=0) return;
+    const l1=t-a1, l2=t-a2;
+    const k=pr(l2,0.0,1.1), sc=lerp(1.15,1,k), offx=lerp(420,0,k), offy=lerp(-86,26,k); g.setAttribute('transform',`translate(${offx} ${offy}) scale(${sc})`); op(taskT,lin(l1,0.3,0.8)*(1-lin(l2,-0.4,0.1)));
+    op(lblD,lin(l1,0.2,0.6)); demos.forEach((d,i)=>op(d.gi,lin(l1,0.25+i*0.22,0.7+i*0.22)));
+    op(enc,lin(l1,1.0,1.5)); demoArrows.forEach((A,i)=>A.set([DX+DS+10,A.y],[318,lerp(A.y,580,0.55)],pr(l1,1.1+i*0.08,1.7+i*0.08)));
+    const hA=lin(l1,2.0,2.5), hB=lin(l1,4.2,4.7);
+    demos.forEach(d=>{ op(d.dA,hA*(l1<3.7?0.55+0.45*Math.max(0,Math.sin((l1-2.0)*5)):0.5)); op(d.dB,hB*(l1<5.9?0.55+0.45*Math.max(0,Math.sin((l1-4.2)*5)):0.5)); });
+    const pA=pr(l1,2.5,3.5), pB=pr(l1,4.7,5.7);
+    pulseA.setAttribute('cx',lerp(200,z1.cx,pA)); pulseA.setAttribute('cy',lerp(580,490,pA)); op(pulseA,(pA>0&&pA<1)?1:0);
+    pulseB.setAttribute('cx',lerp(200,z2.cx,pB)); pulseB.setAttribute('cy',lerp(580,670,pB)); op(pulseB,(pB>0&&pB<1)?1:0);
+    op(lblZ,lin(l1,3.0,3.4)); z1.set(lin(l1,3.3,4.2),t); z2.set(lin(l1,5.5,6.4),t);
+    op(zn1,lin(l1,3.6,4.0)); op(zn2,lin(l1,5.8,6.2)); op(chipA,lin(l1,3.9,4.4)); op(chipB,lin(l1,6.1,6.6));
+    op(pol,lin(l2,0.7,1.3)); op(ws,lin(l2,0.9,1.5));
+    inA.set([770,520],[888,540],pr(l2,1.6,2.2)); inB.set([770,660],[888,630],pr(l2,3.4,4.0)); polOut.set([1160,580],[1238,580],pr(l2,1.9,2.5));
+    const mv=pr(l2,5.8,7.3); const jit=(1-mv)*0.03; const p=mixS(START,FINAL,mv).map((s,i)=>[s[0]+Math.sin(l2*9+i)*jit,s[1]+Math.cos(l2*8+i*2)*jit,s[2],s[3]]); sh.set(p);
+    const uA=pr(l2,2.2,3.0), uB=pr(l2,4.0,4.8), merge=pr(l2,5.0,5.6), gone=1-lin(l2,5.8,6.2);
+    const P=sh.P, add=(q,d,kk=1)=>[q[0]+d[0]*kk,q[1]+d[1]*kk];
+    [0,1,2].forEach(i=>{ const s0=START[i], a1=add(s0,dAv[i]); arA[i].set(P(s0),P(a1),uA);
+      const bS=[lerp(s0[0],a1[0],merge),lerp(s0[1],a1[1],merge)]; arB[i].set(P(bS),P(add(bS,dBv[i])),uB); arS[i].set(P(s0),P(add(a1,dBv[i])),merge);
+      [arA[i].g,arB[i].g].forEach(x=>x.setAttribute('opacity',(+x.getAttribute('opacity'))*gone)); arS[i].g.setAttribute('opacity',(merge>0?1:0)*gone); });
+    op(eq,lin(l2,4.8,5.3));
+    const done=lin(l2,7.2,7.6); setLine(gA,P(p[2]),P(p[1])); setLine(gB,P(p[2]),P(p[0])); op(gA,done); op(gB,done); ckA.setAttribute('fill-opacity',lin(l2,7.3,7.6)); ckB.setAttribute('fill-opacity',lin(l2,7.5,7.8));
+  });
+})();
+
+/* ================================================================ training */
+(function(){ const [a,b]=TL.train; const g=E('g');
+  caption(a,b,`Train the ${hl('encoder','#B97D0C')} and ${hl('policy','#3F66A8')} jointly, with a single action loss.`);
+  const st=(n,s)=>`<span class="stepn">${n}</span>${s}`;
+  sub(a+1.0,a+3.6,st(1,'Sample a context and a target demonstration of the same task.'));
+  sub(a+3.6,a+6.0,st(2,'Infer latents from the context, then predict actions.')); sub(a+6.0,b,st(3,'The action loss trains the encoder and policy jointly.'));
+  /* top: the demonstrations of one task, drawn as a stack of data */
+  const D=TASKA.slice(0,6), N=D.length, cs=172, ox=20, oy=12, SW=cs+(N-1)*ox, SX=960-(SW+40+400)/2, SY=262; const cardP=i=>[SX+i*ox,SY+i*oy];
+  const data=E('g',{},g); label(data,SX,SY-22,'Demonstrations of a training task'); T(data,SX+SW+40,SY+(cs+(N-1)*oy)/2+12,'“Triangle right of square.”',33,{weight:500});
+  D.forEach((s,i)=>{ const [x,y]=cardP(i); E('rect',{x:x+3,y:y+4,width:cs,height:cs,rx:12,fill:'#1f2933',opacity:0.10},data); card(data,x,y,cs,cs,{rx:12,stroke:'#c4cad2'}); Shapes(data,x,y,cs).set(s); });
+  /* bottom: context -> encoder -> latents -> policy -> prediction, compared with the target */
+  const cy=704, CS=190, ctxX=90, encX=350, polX=812, predX=1132, tgtX=1640, ci=1, ti=4;
+  const slot=(x,col,name,deep)=>{ const s=E('g',{},g); E('rect',{x,y:cy-CS/2,width:CS,height:CS,rx:16,fill:'#fff',stroke:col,'stroke-width':3,'stroke-dasharray':'8 8'},s); label(s,x+CS/2,cy-CS/2-18,name,{anchor:'middle',fill:deep}); return s; };
+  const sC=slot(ctxX,C.amber,'context',C.amberDeep), sT=slot(tgtX,C.blue,'target',C.blueDeep);
+  const arrow=(parent,x1,x2)=>Arrow(parent,'#9aa3ad',5).set([x1,cy],[x2,cy],1);
+  const gEnc=E('g',{},g); arrow(gEnc,ctxX+CS+12,encX-14);
+  const encD=`M ${encX+18} ${cy-150} L ${encX+170} ${cy-78} Q ${encX+188} ${cy-70} ${encX+188} ${cy-50} L ${encX+188} ${cy+50} Q ${encX+188} ${cy+70} ${encX+170} ${cy+78} L ${encX+18} ${cy+150} Q ${encX} ${cy+158} ${encX} ${cy+138} L ${encX} ${cy-138} Q ${encX} ${cy-158} ${encX+18} ${cy-150} Z`;
+  E('path',{d:encD,fill:C.amberSoft,stroke:C.amber,'stroke-width':6,'stroke-linejoin':'round'},gEnc); T(gEnc,encX+94,cy+12,'Encoder',33,{anchor:'middle',weight:600});
+  const gLat=E('g',{},g); if(DETAIL) label(gLat,encX+318,cy+152,'K latents',{anchor:'middle'}); arrow(gLat,encX+200,encX+232); const v1=Vector(gLat,encX+252,cy-110,44,5,C.slate,11), v2=Vector(gLat,encX+328,cy-110,44,5,C.slate,12);
+  const gPol=E('g',{},g); arrow(gPol,encX+390,polX-14); E('rect',{x:polX,y:cy-110,width:230,height:220,rx:30,fill:C.blueSoft,stroke:C.blue,'stroke-width':6},gPol); T(gPol,polX+115,cy+12,'Policy',34,{anchor:'middle',weight:600});
+  if(DETAIL){ T(gPol,polX+115,cy-160,'observation, noised actions',26,{anchor:'middle',fill:C.blueDeep,weight:500}); Arrow(gPol,C.blue,4).set([polX+115,cy-146],[polX+115,cy-116],1); }
+  const predG=E('g',{},g); arrow(predG,polX+242,predX-14); card(predG,predX,cy-CS/2,CS,CS); const predS0=Shapes(predG,predX,cy-CS/2,CS); const predS={set(q){ predS0.set(q.map(s=>[cl(s[0],s[2]-0.25,5.25-s[2]),cl(s[1],s[2]-0.25,5.25-s[2]),s[2],s[3]])); }}; if(DETAIL){ label(predG,predX+CS/2-14,cy-CS/2-18,'predicted noise',{anchor:'middle'}); T(predG,predX+CS/2+100,cy-CS/2-16,'ε̂',26,{extra:{'font-style':'italic'}}); } else label(predG,predX+CS/2,cy-CS/2-18,'prediction',{anchor:'middle'});
+  /* the action loss compares prediction and target; its gradient updates policy and encoder */
+  const bl=predX+CS/2, br=tgtX+CS/2, y1=cy+CS/2+12, yb=cy+CS/2+64, lossX=(bl+br)/2;
+  const lossG=E('g',{},g); E('path',{d:`M ${bl} ${y1} V ${yb-14} Q ${bl} ${yb} ${bl+14} ${yb} H ${br-14} Q ${br} ${yb} ${br} ${yb-14} V ${y1}`,fill:'none',stroke:C.ink,'stroke-width':3.5,'stroke-linecap':'round'},lossG);
+  if(DETAIL){ E('rect',{x:lossX-178,y:yb-24,width:356,height:48,fill:'#fff'},lossG); const lt_=T(lossG,lossX,yb+11,'action loss  ',31,{anchor:'middle',weight:600}); E('tspan',{'font-weight':400},lt_,'‖'); E('tspan',{'font-style':'italic','font-weight':500},lt_,'ε − ε̂'); E('tspan',{'font-weight':400},lt_,'‖²'); }
+  else { E('rect',{x:lossX-100,y:yb-24,width:200,height:48,fill:'#fff'},lossG); T(lossG,lossX,yb+11,'action loss',31,{anchor:'middle',weight:600}); }
+  const gy=yb+76;
+  const gp1=E('path',{d:`M ${lossX} ${yb+28} V ${gy} H ${encX+94} V ${cy+176}`,fill:'none',stroke:C.bad,'stroke-width':6,'stroke-dasharray':'16 12','stroke-linecap':'round','stroke-linejoin':'round'},g);
+  const gp2=E('path',{d:`M ${polX+115} ${gy} V ${cy+128}`,fill:'none',stroke:C.bad,'stroke-width':6,'stroke-dasharray':'16 12','stroke-linecap':'round'},g);
+  const gh1=E('polygon',{points:`${encX+94},${cy+160} ${encX+80},${cy+186} ${encX+108},${cy+186}`,fill:C.bad},g), gh2=E('polygon',{points:`${polX+115},${cy+114} ${polX+101},${cy+140} ${polX+129},${cy+140}`,fill:C.bad},g);
+  const mk=(s,col)=>{ const tg=E('g',{},g); card(tg,0,0,cs,cs,{stroke:col,sw:4,rx:12}); Shapes(tg,0,0,cs).set(s); return tg; };
+  const fc=mk(D[ci],C.amber), ft=mk(D[ti],C.blue);
+  const w1=D[ti].map((s,i)=>[s[0]+[1.1,-1.3,0.7][i],s[1]+[-0.9,0.8,1.0][i],s[2],s[3]+1]);
+  /* a sampled demonstration lifts out of the stack and travels to its slot */
+  function fly(el,i,x1,u){ const [x0,y0]=cardP(i); const lift=cl(u/0.22), go=ease(cl((u-0.18)/0.82)); const k=lerp(1,CS/cs,go);
+    el.setAttribute('transform',`translate(${lerp(x0,x1,go).toFixed(1)} ${(lerp(y0-22*ease(lift),cy-CS/2,go)).toFixed(1)}) scale(${k.toFixed(3)})`); }
+  UPD.push(t=>{ const v=vis(t,a,b); op(g,v); if(v<=0) return; const lt=t-a;
+    op(data,lin(lt,0.3,0.8));
+    op(sC,lin(lt,1.0,1.4)); op(sT,lin(lt,1.0,1.4)); fly(fc,ci,ctxX,lin(lt,1.5,3.1)); op(fc,lin(lt,1.4,1.6)); fly(ft,ti,tgtX,lin(lt,1.5,3.1)); op(ft,lin(lt,1.4,1.6));
+    op(gEnc,lin(lt,3.7,4.1)); op(gLat,lin(lt,4.2,4.5)); v1.set(lin(lt,4.3,4.9),t); v2.set(lin(lt,4.5,5.1),t);
+    op(gPol,lin(lt,4.9,5.3)); op(predG,lin(lt,5.4,5.8)); predS.set(mixS(w1,D[ti],0.95*pr(lt,7.0,8.6)));
+    op(lossG,lin(lt,6.1,6.5));
+    const off=((lt*60)%28).toFixed(1); gp1.setAttribute('stroke-dashoffset',off); gp2.setAttribute('stroke-dashoffset',off);
+    op(gp1,lin(lt,6.6,7.0)); op(gp2,lin(lt,6.8,7.1)); op(gh1,lin(lt,7.0,7.3)); op(gh2,lin(lt,6.9,7.2));
+  });
+})();
+
+/* ================================================================ findings card */
+const FIND=['Our method infers concepts and composes them to solve unseen tasks.','Demonstration-inferred concepts disambiguate the intended behavior.','Training the encoder and policy jointly works best.'];
+(function(){ const [a,b]=TL.find; const g=E('g'); const x0=190;
+  T(g,x0,336,'Findings',84,{weight:700,ls:'-0.02em'}); E('rect',{x:x0,y:368,width:120,height:7,rx:3.5,fill:C.amber},g);
+  const rows=FIND.map((s,i)=>{ const gi=E('g',{},g); const y=512+i*138; E('circle',{cx:x0+40,cy:y-15,r:40,fill:C.ink},gi); T(gi,x0+40,y,String(i+1),42,{anchor:'middle',fill:'#fff',weight:600}); T(gi,x0+112,y,s,43,{weight:500}); return gi; });
+  UPD.push(t=>{ op(g,vis(t,a,b)); const lt=t-a; rows.forEach((r,i)=>op(r,lin(lt,0.4+i*0.55,0.9+i*0.55))); });
+})();
+
+/* ================================================================ finding 1 (a): it works, across three domains */
+caption(TL.f1a[0],TL.f1b[1],`<span class="num">1</span>${FIND[0]}`);
+(function(){ const [a,b]=TL.f1a; const g=E('g');
+  const colX=[90,700,1310], cw=520, top=286, vh=250;
+  const titles=['Object rearrangement','Goal-oriented navigation','Robot manipulation (LIBERO)'];
+  const cols=colX.map((x,i)=>{ const gi=E('g',{},g); label(gi,x,top-18,titles[i]); return gi; });
+  const arr1=ArrangeDemo(cols[0],colX[0],top,vh), arr2=ArrangeDemo(cols[0],colX[0]+270,top,vh,SH.gen[9],START.map((s,i)=>[s[0]+[2.6,0.8,-1.2][i],s[1]+[0.5,-1.6,-0.4][i],s[2],s[3]]));
+  const nav=NavScene(cols[1],colX[1],top,cw,vh);
+  const c1=Clip('roll_018',colX[2],top,vh,vh), c2=Clip('roll_047',colX[2]+270,top,vh,vh);
+  /* charts are static */
+  function hbars(parent,x,y,title,rows){ T(parent,x,y,title,27,{fill:C.muted}); const w=cw-166-86; rows.forEach((r,i)=>{ const yy=y+30+i*60; T(parent,x+150,yy+34,r[0],29,{anchor:'end',weight:r[0]==='Our method'?600:400}); E('rect',{x:x+166,y:yy+6,width:w*r[1],height:40,rx:5,fill:r[2]},parent); T(parent,x+166+w*r[1]+12,yy+36,r[1].toFixed(2),28,{weight:600}); }); }
+  const by=624;
+  hbars(cols[0],colX[0],by,'Unseen compositions',[['Our method',0.92,C.blue],['FTL-IGM',0.80,C.salmon],['BC',0.65,C.tan],['VAE',0.16,C.green]]);
+  hbars(cols[1],colX[1],by,'Unseen compositions',[['Our method',0.73,C.blue],['FTL-IGM',0.67,C.salmon],['VAE',0.62,C.green],['BC',0.27,C.tan],['In-context',0.12,C.lav]]);
+  const gl=cols[2]; T(gl,colX[2],by+10,'96.6%',54,{weight:700,fill:C.blueDeep,ls:'-0.02em'}); T(gl,colX[2]+178,by+8,'on LIBERO-90',28);
+  const fx=colX[2]+66, fy=by+56, fw=440, fh=236; axes(gl,fx,fy,fw,fh,{y0:10,y1:100,yticks:[25,50,75,100],ts:24});
+  const Dm=[1,5,10,25,50], FX=d=>fx+20+Math.log(d)/Math.log(50)*(fw-40), FY=v=>fy+fh-(v-10)/90*fh;
+  Dm.forEach(d=>T(gl,FX(d),fy+fh+34,String(d),24,{anchor:'middle',fill:C.muted})); T(gl,fx+fw/2,fy+fh+72,'Demonstrations per held-out task',26,{anchor:'middle'});
+  [[[19.5,35.0,48.5,74.0,76.0],C.green],[[36.5,59.5,72.0,77.5,86.5],C.salmon],[[52.3,77.5,78.1,83.1,84.5],C.blue]].forEach(s=>E('path',{d:s[0].map((v,i)=>(i?'L':'M')+FX(Dm[i])+' '+FY(v)).join(' '),fill:'none',stroke:s[1],'stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},gl));
+  T(gl,FX(1)+12,FY(80),'Our method',26,{fill:C.blueDeep,weight:600}); pi0(gl,FX(5)+18,FY(59.5)+36,26,{fill:C.salmonDeep,weight:600}); T(gl,FX(10)+26,FY(48.5)+34,'Diffusion Policy',26,{fill:'#4F9A48',weight:600});
+  UPD.push(t=>{ const v=vis(t,a,b); op(g,v); if(v<=0){ c1.show(0); c2.show(0); return; } const lt=t-a;
+    cols.forEach((c,i)=>op(c,lin(lt,0.3+i*0.3,0.8+i*0.3))); arr1.set(lin(lt,0.9,2.8)); arr2.set(lin(lt,1.2,3.1)); nav.set(lin(lt,1.2,3.6));
+    [c1,c2].forEach((c,i)=>{ c.show(v*lin(lt,0.9+i*0.15,1.4+i*0.15)); c.frame(lt-1.1,30); });
+  });
+})();
+
+/* ================================================================ finding 1 (b): an observation about K, then a hypothesis for it */
+sub(TL.f1o[0],TL.f1o[1],'<b>Observation:</b> more concept latents improve compositions of training concepts, but not novel concepts.');
+sub(TL.f1b[0],TL.f1b[1],'<b>Hypothesis:</b> with more latents, a compositional task is better approximated by a combination of more training concepts.<br>Tasks outside their span stay equally distant.');
+(function(){ const [oa,ob]=TL.f1o, [a,b]=TL.f1b; const g=E('g');
+  const halo={'paint-order':'stroke',stroke:'#fff','stroke-width':8,'stroke-linejoin':'round'};
+  /* ---- right, on screen for both parts: accuracy against the number of latents */
+  const gc=E('g',{},g); const cx=1040, cy=300, cw=780, ch=540, y0=0.70, y1=1.0;
+  axes(gc,cx,cy,cw,ch,{y0,y1,yticks:[0.7,0.8,0.9,1.0],fmt:v=>v.toFixed(1)});
+  const K=[1,2,3,4,5,6], comp=[0.7812,0.8504,0.8674,0.8771,0.9062,0.9334], nov=[0.788,0.8104,0.7828,0.8013,0.7994,0.81];
+  const PX=k=>cx+70+(k-1)*(cw-140)/5, PY=v=>cy+ch-(v-y0)/(y1-y0)*ch;
+  const guide=E('rect',{y:cy,width:76,height:ch,rx:10,fill:C.blueSoft},gc);
+  K.forEach(k=>T(gc,PX(k),cy+ch+42,String(k),28,{anchor:'middle',fill:C.muted}));
+  T(gc,cx+cw/2,cy+ch+92,'Number of concept latents K',30,{anchor:'middle'}); const yl=T(gc,0,0,'Accuracy on unseen tasks',30,{anchor:'middle'}); yl.setAttribute('transform',`translate(${cx-96} ${cy+ch/2}) rotate(-90)`);
+  const mk=(vals,color)=>{ const d=vals.map((v,i)=>(i?'L':'M')+PX(K[i])+' '+PY(v)).join(' '); const p=E('path',{d,fill:'none',stroke:color,'stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'},gc); const pts=vals.map((v,i)=>[PX(K[i]),PY(v)]); const seg=[0]; for(let i=1;i<pts.length;i++) seg.push(seg[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); p.setAttribute('stroke-dasharray',seg[5]+1); const dots=pts.map(q=>E('circle',{cx:q[0],cy:q[1],r:11,fill:color,stroke:'#fff','stroke-width':3},gc)); return {p,seg,dots}; };
+  const ln=mk(nov,C.salmon), lc=mk(comp,C.blue);
+  T(gc,PX(6)+10,PY(0.9334)-30,'compositions',29,{anchor:'end',fill:C.blueDeep,weight:600}); T(gc,PX(6)+10,PY(0.757),'novel concepts',29,{anchor:'end',fill:C.salmonDeep,weight:600});
+  /* ---- left, part one: what was trained on, and the two kinds of unseen task (grouped) */
+  const gA=E('g',{},g); const ex=104, cs=140, tx=ex+cs+30, bw=800;
+  const mini=(parent,x,y,st,stroke,rel,c=cs)=>{ card(parent,x,y,c,c,{stroke,sw:stroke===C.rule?2:5,rx:14}); const sh=Shapes(parent,x,y,c); sh.set(st); rel.forEach(r=>{ const d=dash(parent,r[1],3.5); setLine(d,sh.P(st[2]),sh.P(st[r[0]])); }); };
+  const box=(parent,y,h,name)=>{ label(parent,ex-18,y-16,name); E('rect',{x:ex-18,y,width:bw,height:h,rx:18,fill:'#fff',stroke:C.rule,'stroke-width':2},parent); };
+  const row0=E('g',{},gA); { const y=300, c0=110; box(row0,y,c0+32,'Training concepts');
+    mini(row0,ex,y+16,SH.singA[0],C.rule,[[1,C.cA]],c0); chip(row0,ex+c0+16+135,y+16+28,270,'triangle right of square',C.cA,C.cAtext,22);
+    mini(row0,ex+420,y+16,SH.singB[0],C.rule,[[0,C.cB]],c0); chip(row0,ex+420+c0+16+111,y+16+28,222,'circle above square',C.cB,C.cBtext,22); }
+  const boxU=E('g',{},gA); box(boxU,508,2*cs+56,'Unseen tasks'); E('line',{x1:ex,y1:508+cs+28,x2:ex-18+bw-18,y2:508+cs+28,stroke:C.rule,'stroke-width':2},boxU);
+  const rowA=E('g',{},gA); { const y=524; mini(rowA,ex,y,FINAL,C.blue,[[1,C.cA],[0,C.cB]]);
+    T(rowA,tx,y+38,'Composition of training concepts',27,{fill:C.blueDeep,weight:600}); chip(rowA,tx+135,y+62,270,'triangle right of square',C.cA,C.cAtext,22); T(rowA,tx+286,y+97,'and',25,{weight:500}); chip(rowA,tx+344+111,y+62,222,'circle above square',C.cB,C.cBtext,22); }
+  const rowB=E('g',{},gA); { const y=524+cs+28; card(rowB,ex,y,cs,cs,{stroke:C.salmon,sw:5,rx:14}); const ox=ex+cs/2, oy=y+cs/2, r=43; E('circle',{cx:ox,cy:oy,r,fill:'none',stroke:C.ink,'stroke-width':2.5,'stroke-dasharray':'6 7'},rowB);
+    const at=d=>[ox+r*Math.cos(d*Math.PI/180),oy-r*Math.sin(d*Math.PI/180)]; const pc=at(160), pt=at(40), ps=at(280);
+    E('circle',{cx:pc[0],cy:pc[1],r:12,fill:C.circle},rowB); E('polygon',{points:`${pt[0]+17},${pt[1]+2} ${pt[0]-10},${pt[1]-15} ${pt[0]-8},${pt[1]+16}`,fill:C.tri},rowB); E('rect',{x:ps[0]-12,y:ps[1]-12,width:24,height:24,fill:C.square,transform:`rotate(20 ${ps[0]} ${ps[1]})`},rowB);
+    T(rowB,tx,y+38,'Novel concept',27,{fill:C.salmonDeep,weight:600}); chip(rowB,tx+135,y+62,270,'form a circle of radius r',C.slate,C.ink,22); }
+  /* ---- left, part two: K latents, and the support of the training concepts as a curved surface seen from above */
+  const gL=E('g',{},g);
+  label(gL,90,276,'Concept latents');
+  const vec=[1,2,3,4,5,6].map(k=>Vector(gL,100+(k-1)*60,300,26,4,C.blue,20+k));
+  const kt=T(gL,100+6*60+30,372,'K = 1',58,{weight:700,fill:C.blueDeep});
+  const Zs=(u,v)=>MESH.A-MESH.B*((u-0.5)*(u-0.5)+(v-0.5)*(v-0.5));
+  const PR=(u,v,z)=>[150+540*u+210*v, 916-36*u-236*v-330*z];
+  const light=[-0.42,-0.38,0.82];
+  const uT=MESH.T[0], vT=MESH.T[1], uF=MESH.F[0], vF=MESH.F[1];
+  const Tp=PR(uT,vT,Zs(uT,vT)), Fp=PR(uF,vF,Zs(uF,vF)), Np=[Fp[0],Fp[1]-186];
+  const inTri=(q,A,B,Cc)=>{ const d=(B[1]-Cc[1])*(A[0]-Cc[0])+(Cc[0]-B[0])*(A[1]-Cc[1]); const l1=((B[1]-Cc[1])*(q[0]-Cc[0])+(Cc[0]-B[0])*(q[1]-Cc[1]))/d, l2=((Cc[1]-A[1])*(q[0]-Cc[0])+(A[0]-Cc[0])*(q[1]-Cc[1]))/d; return l1>=-1e-9&&l2>=-1e-9&&l1+l2<=1+1e-9; };
+  /* one mesh per K: its vertices are combinations of known concepts; more latents give a finer mesh */
+  const meshes=MESH.levels.map(L=>{ const gk=E('g',{},gL); const P3=L.pts.map(p=>[p[0],p[1],Zs(p[0],p[1])]); const P2=P3.map(p=>PR(p[0],p[1],p[2]));
+    const tris=L.tris.slice().sort((A,B)=>(L.pts[B[0]][1]+L.pts[B[1]][1]+L.pts[B[2]][1])-(L.pts[A[0]][1]+L.pts[A[1]][1]+L.pts[A[2]][1]));
+    tris.forEach(tr=>{ const [p,q,r]=tr.map(i=>P3[i]); const e1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]], e2=[r[0]-p[0],r[1]-p[1],r[2]-p[2]]; let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]]; if(n[2]<0) n=n.map(x=>-x); const nl=Math.hypot(...n); const sh=cl(((n[0]*light[0]+n[1]*light[1]+n[2]*light[2])/nl-0.35)/0.6);
+      const hit=inTri(MESH.T,L.pts[tr[0]],L.pts[tr[1]],L.pts[tr[2]]);
+      E('polygon',{points:tr.map(i=>P2[i].map(x=>x.toFixed(1)).join(',')).join(' '),fill:hit?hexmix('#7FA2DE','#B9CCF0',sh):hexmix('#B4C8EA','#F3F7FD',sh),stroke:'#6F8FCB','stroke-width':1.6,'stroke-linejoin':'round'},gk); });
+    P2.forEach(p=>E('circle',{cx:p[0],cy:p[1],r:4,fill:C.blueDeep},gk));
+    /* the composition lies on the support; the coarse mesh misses it by a gap that closes as the mesh refines */
+    const Mp=PR(uT,vT,L.zT); E('line',{x1:Tp[0],y1:Tp[1],x2:Mp[0],y2:Mp[1],stroke:C.blueDeep,'stroke-width':5,'stroke-linecap':'round'},gk); E('circle',{cx:Mp[0],cy:Mp[1],r:6,fill:C.blueDeep},gk);
+    return gk; });
+  label(gL,PR(0,0,Zs(0,0))[0]+4,PR(0,0,Zs(0,0))[1]+40,'Span of the training concepts',{fill:C.blueDeep,size:20});
+  /* the novel concept lies off the support, at a distance no mesh refinement changes */
+  E('ellipse',{cx:Fp[0],cy:Fp[1],rx:16,ry:7,fill:C.ink,opacity:0.28},gL);
+  const gapL=E('line',{x1:Np[0],y1:Np[1],x2:Fp[0],y2:Fp[1],stroke:C.salmonDeep,'stroke-width':5,'stroke-dasharray':'9 9','stroke-linecap':'round'},gL);
+  E('circle',{cx:Fp[0],cy:Fp[1],r:6,fill:C.salmonDeep},gL);
+  E('circle',{cx:Tp[0],cy:Tp[1],r:10,fill:'#fff',stroke:C.blueDeep,'stroke-width':5},gL); E('circle',{cx:Np[0],cy:Np[1],r:10,fill:'#fff',stroke:C.salmonDeep,'stroke-width':5},gL);
+  T(gL,Tp[0]-20,Tp[1]-18,'composition',29,{anchor:'end',fill:C.blueDeep,weight:600,extra:halo}); T(gL,Np[0]+22,Np[1]+10,'novel concept',29,{fill:C.salmonDeep,weight:600,extra:halo});
+  const prog=(o,p)=>{ const i0=Math.min(4,Math.floor(p)), f=p-i0; const L=o.seg[i0]+(o.seg[Math.min(5,i0+1)]-o.seg[i0])*f; o.p.setAttribute('stroke-dashoffset',(o.seg[5]+1-L).toFixed(1)); o.dots.forEach((d,i)=>op(d,p>=i-0.02?1:0)); };
+  UPD.push(t=>{ const v=Math.min(lin(t,oa,oa+0.45),1-lin(t,b-0.4,b)); op(g,v); if(v<=0) return; const lo=t-oa, lt=t-a;
+    /* part one: the graph first, then what the two kinds of task are */
+    op(gA,1-lin(t,ob-0.5,ob-0.1)); op(row0,lin(lo,0.4,0.9)); op(boxU,lin(lo,1.8,2.2)); op(rowA,lin(lo,1.9,2.4)); op(rowB,lin(lo,3.4,3.9));
+    op(gc,lin(lo,4.6,5.2)); const p=t<ob? 5*pr(lo,5.4,8.2) : 5; prog(ln,p); prog(lc,p);
+    /* part two: the mesh refines as K grows */
+    op(gL,lin(lt,0.0,0.5));
+    const kf=1+5*lin(lt,2.0,7.6); const kInt=Math.min(6,Math.floor(kf+0.001)); const frac=kf-Math.floor(kf); const kk=kf>=6?5:(Math.floor(kf)-1)+ease(cl((frac-0.55)/0.45));
+    vec.forEach((vv,i)=>vv.set(i===0?lin(lt,0.2,0.9):lin(kf,i+0.55,i+1.0),t)); kt.textContent='K = '+kInt;
+    meshes.forEach((gk,i)=>{ const d=kk-i; op(gk, d>=0? 1-cl((d-0.35)/0.3) : cl((d+0.65)/0.3)); });
+    guide.setAttribute('x',PX(1+kk)-38); op(guide,lin(lt,0.2,0.7));
+    const pulse=lt>7.8&&lt<9.8? 0.5+0.5*Math.sin((lt-7.8)*Math.PI*2-Math.PI/2):0; gapL.setAttribute('stroke-width',5+4*pulse);
+  });
+})();
+
+/* ================================================================ finding 2 */
+(function(){ const [a,b]=TL.f2; const g=E('g');
+  caption(a,b,`<span class="num">2</span>${FIND[1]}`);
+  const lx=90, ts=290, gap=24, ty=412; const gl=E('g',{},g);
+  T(gl,lx,372,'“Put the black bowl on top of the cabinet.”',38,{weight:600});
+  const names=['roll_010','roll_025','roll_031'];
+  const clips=names.map((n,i)=>Clip(n,lx+i*(ts+gap),ty,ts,ts));
+  const n1=T(gl,lx,ty+ts+66,'The language instruction is the same in every scene.',31,{fill:C.muted,weight:500});
+  const n2=T(gl,lx,ty+ts+116,'Conditioning on a demonstration disambiguates which task is meant.',31,{weight:600,fill:C.amberDeep});
+  const gc=E('g',{},g); const cx=1170, cy=330, cw=660, ch=500, y0=40, y1=100;
+  const gw=cw/3; const ring=E('rect',{x:cx+gw*2+6,y:cy-24,width:gw-12,height:ch+78,rx:16,fill:C.amberSoft,stroke:C.amber,'stroke-width':6},gc);
+  axes(gc,cx,cy,cw,ch,{y0,y1,yticks:[40,60,80,100]});
+  const groups=['0','1','2'], ser=[['Our method',[95.5,93.8,96.7],C.blue],['pi',[96.3,97.9,79.3],C.salmon],['Diffusion Policy (language)',[70.0,66.2,51.7],C.green]];
+  const bw=54; const bars=[];
+  groups.forEach((gname,gi)=>{ T(gc,cx+gw*gi+gw/2,cy+ch+40,gname,28,{anchor:'middle',fill:gi===2?C.ink:C.muted,weight:gi===2?600:400});
+    ser.forEach((s,si)=>{ const x=cx+gw*gi+gw/2-1.5*bw-8+si*(bw+8); const r=E('rect',{x,width:bw,rx:5,fill:s[2]},gc); const tx=T(gc,x+bw/2,0,String(Math.round(s[1][gi])),25,{anchor:'middle',weight:600}); bars.push({r,tx,v:s[1][gi],gi,si}); }); });
+  T(gc,cx+cw/2,cy+ch+100,'Other tasks sharing the same instruction',30,{anchor:'middle'}); const yl=T(gc,0,0,'Success rate (%)',30,{anchor:'middle'}); yl.setAttribute('transform',`translate(${cx-86} ${cy+ch/2}) rotate(-90)`);
+  const lgx=[0,208,306]; ser.forEach((s,i)=>{ E('rect',{x:cx-14+lgx[i],y:cy-84,width:26,height:26,rx:5,fill:s[2]},gc); if(i===1) pi0(gc,cx+22+lgx[i],cy-62,27); else T(gc,cx+22+lgx[i],cy-62,s[0],27); });
+  UPD.push(t=>{ const v=vis(t,a,b); op(g,v); if(v<=0){ clips.forEach(c=>c.show(0)); return; } const lt=t-a;
+    op(gl,lin(lt,0.3,0.8)); clips.forEach((c,i)=>{ c.show(v*lin(lt,0.5+i*0.25,1.0+i*0.25)); c.frame(lt-0.8,26); });
+    op(n1,lin(lt,1.6,2.1)); op(n2,lin(lt,4.6,5.1)); op(gc,lin(lt,2.2,2.7));
+    bars.forEach(o=>{ const u=pr(lt,2.9+o.gi*0.5,3.6+o.gi*0.5); const h=(o.v-y0)/(y1-y0)*ch*u; o.r.setAttribute('y',cy+ch-h); o.r.setAttribute('height',Math.max(0,h)); o.tx.setAttribute('y',cy+ch-h-10); op(o.tx,lin(u,0.85,1)); });
+    op(ring,lin(lt,4.6,5.1));
+  });
+})();
+
+/* ================================================================ finding 3: what the alternatives look like */
+sub(TL.f3[0],TL.end[0]+0.4,'Ablations.');
+(function(){ const [a,b]=TL.f3; const [ea,eb]=TL.end; const g=E('g');
+  caption(a,ea+0.4,`<span class="num">3</span>${FIND[2]}`);
+  const DA=SH.singA[0], DB=SH.singA[2], TS=116;
+  function thumb(parent,x,y,st,stroke){ card(parent,x,y,TS,TS,{stroke,sw:4,rx:12}); Shapes(parent,x,y,TS).set(st); }
+  /* [context] -> encoder -> z -> policy -> actions, compared with the [target] by the action loss; red dashes are its gradient */
+  function Pipe(parent,x,y,o={}){ const p=E('g',{},parent);
+    if(o.text){ card(p,x-8,y-TS/2,TS+16,TS,{rx:12,sw:3}); o.text.forEach((s,i)=>T(p,x+TS/2,y-20+i*29,s,21,{anchor:'middle',weight:500})); }
+    else thumb(p,x,y-TS/2,o.same?DB:DA,o.same?C.bad:C.amber);
+    const ex=x+172;
+    if(o.frozen){ E('rect',{x:ex,y:y-74,width:150,height:148,rx:18,fill:'#EEF0F3',stroke:C.slate,'stroke-width':5},p); T(p,ex+75,y-10,'Language',24,{anchor:'middle',weight:600}); T(p,ex+75,y+20,'model',24,{anchor:'middle',weight:600}); T(p,ex+75,y+54,'FROZEN',19,{anchor:'middle',fill:C.slate,weight:600,ls:'0.08em'}); }
+    else { E('path',{d:`M ${ex+14} ${y-92} L ${ex+134} ${y-46} Q ${ex+150} ${y-40} ${ex+150} ${y-24} L ${ex+150} ${y+24} Q ${ex+150} ${y+40} ${ex+134} ${y+46} L ${ex+14} ${y+92} Q ${ex} ${y+98} ${ex} ${y+82} L ${ex} ${y-82} Q ${ex} ${y-98} ${ex+14} ${y-92} Z`,fill:C.amberSoft,stroke:C.amber,'stroke-width':5,'stroke-linejoin':'round'},p); T(p,ex+73,y+9,'Encoder',24,{anchor:'middle',weight:600}); }
+    Vector(p,x+356,y-60,24,5,o.frozen?C.slate:C.blue,o.seed||3).set(1,0);
+    const px=x+420; E('rect',{x:px,y:y-66,width:150,height:132,rx:22,fill:C.blueSoft,stroke:C.blue,'stroke-width':5},p); T(p,px+75,y+9,'Policy',25,{anchor:'middle',weight:600});
+    const tx=x+772; thumb(p,tx,y-TS/2,DB,o.same?C.bad:C.blue);
+    const ar=(x1,x2)=>Arrow(p,'#9aa3ad',4).set([x1,y],[x2,y],1);
+    ar(x+TS+(o.text?14:8),ex-10); ar(ex+158,x+342); ar(x+392,px-10); ar(px+158,px+196); T(p,px+204,y+8,'actions',22,{weight:500});
+    const bl=px+243, br=tx+TS/2, yb=y+88, lx=(bl+br)/2;
+    E('path',{d:`M ${bl} ${y+22} V ${yb-10} Q ${bl} ${yb} ${bl+10} ${yb} H ${br-10} Q ${br} ${yb} ${br} ${yb-10} V ${y+TS/2+8}`,fill:'none',stroke:C.ink,'stroke-width':3,'stroke-linecap':'round'},p);
+    E('rect',{x:lx-62,y:yb-14,width:124,height:28,fill:'#fff'},p); T(p,lx,yb+7,'action loss',21,{anchor:'middle',weight:600});
+    const ly=y+132, toEnc=o.joint, gx=toEnc?ex+73:px+75, gyTop=toEnc?y+100:y+72;
+    E('path',{d:`M ${lx} ${yb+16} V ${ly} H ${gx} V ${gyTop+16}`,fill:'none',stroke:C.bad,'stroke-width':4,'stroke-dasharray':'10 9','stroke-linecap':'round','stroke-linejoin':'round'},p);
+    const head=(hx,hy)=>E('polygon',{points:`${hx},${hy} ${hx-10},${hy+18} ${hx+10},${hy+18}`,fill:C.bad},p);
+    if(toEnc){ E('path',{d:`M ${px+75} ${ly} V ${y+88}`,fill:'none',stroke:C.bad,'stroke-width':4,'stroke-dasharray':'10 9','stroke-linecap':'round'},p); head(px+75,y+72); }
+    head(gx,gyTop);
+    if(o.same){ const ay=y-118; E('path',{d:`M ${x+TS/2} ${y-TS/2-8} V ${ay} H ${tx+TS/2} V ${y-TS/2-8}`,fill:'none',stroke:C.bad,'stroke-width':4,'stroke-dasharray':'3 9','stroke-linecap':'round','stroke-linejoin':'round'},p); const mx=(x+tx+TS)/2; E('circle',{cx:mx,cy:ay,r:20,fill:'#fff',stroke:C.bad,'stroke-width':3},p); T(p,mx,ay+11,'=',32,{anchor:'middle',fill:C.bad,weight:700}); }
+    return {g:p,ex,px,ly,y,x}; }
+  const LX=100;
+  const gC=E('g',{},g); label(gC,LX,270,'Our method',{fill:C.blueDeep}); Pipe(gC,LX,396,{joint:true,seed:5});
+  E('line',{x1:LX,y1:566,x2:LX+888,y2:566,stroke:C.rule,'stroke-width':2},g);
+  const AY=766, TY=614; const alts=[];
+  { const ga=E('g',{},g); T(ga,LX,TY,'Separate metric loss for the encoder',31,{weight:600}); const p=Pipe(ga,LX,AY,{seed:7});
+    const bx=p.ex-10, by=AY+138, bw2=170, bh=120; E('line',{x1:p.ex+73,y1:AY+100,x2:p.ex+73,y2:by,stroke:C.salmonDeep,'stroke-width':4,'stroke-dasharray':'10 9','stroke-linecap':'round'},ga);
+    E('rect',{x:bx,y:by,width:bw2,height:bh,rx:12,fill:'#fff',stroke:C.salmonDeep,'stroke-width':3},ga); T(ga,bx-16,by+bh/2+8,'metric loss',23,{anchor:'end',fill:C.salmonDeep,weight:600});
+    const cols=[C.cA,C.cB,C.amber], cen=[[0.25,0.3],[0.75,0.35],[0.5,0.75]]; const dots=[]; for(let i=0;i<12;i++){ const k=i%3; dots.push({el:E('circle',{r:7,fill:cols[k]},ga),s:[0.12+0.76*rnd(i*3.3),0.15+0.7*rnd(i*5.1+1)],e:[cen[k][0]+0.1*(rnd(i*7)-.5),cen[k][1]+0.12*(rnd(i*9)-.5)]}); }
+    alts.push({g:ga,rows:[1,2],upd(u){ dots.forEach(d=>{ const e=ease(cl(u*1.7-0.25)); d.el.setAttribute('cx',bx+bw2*lerp(d.s[0],d.e[0],e)); d.el.setAttribute('cy',by+bh*lerp(d.s[1],d.e[1],e)); }); }}); }
+  { const ga=E('g',{},g); T(ga,LX,TY,'Language instead of demonstrations',31,{weight:600}); Pipe(ga,LX,AY,{text:['“triangle','right of','square”'],frozen:true,seed:9}); alts.push({g:ga,rows:[3,4,5],upd(){}}); }
+  { const ga=E('g',{},g); T(ga,LX,TY,'Context is the target itself',31,{weight:600}); Pipe(ga,LX,AY+16,{joint:true,same:true,seed:11}); alts.push({g:ga,rows:[6,7],upd(){}}); }
+  /* right: the comparison, static */
+  const gR=E('g',{},g); const x0=1500, x1=1850, W=x1-x0, rowH=58, full=95.1; const PXv=v=>x0+W*v/100;
+  label(gR,1190,270,'Success on LIBERO-90');
+  const rows=[['Our method',95.1,C.blue],['metric loss (TecNets-style)',86.4,C.tan],['variational loss',85.0,C.tan],['trainable language encoder',84.3,C.lav],['task label',66.2,C.lav],['frozen language embedding',64.5,C.lav],['context: one fixed pair',80.7,C.green],['context = target',63.5,C.green]];
+  const ry=[298,396,454,542,600,658,746,804];
+  const items=rows.map((r,i)=>{ const gi=E('g',{},gR); T(gi,x0-16,ry[i]+rowH/2+9,r[0],i?25:30,{anchor:'end',weight:i?400:700}); E('rect',{x:x0,y:ry[i]+8,width:W*full/100,height:rowH-16,rx:6,fill:'#eef0f3'},gi); E('rect',{x:x0,y:ry[i]+8,width:W*r[1]/100,height:rowH-16,rx:6,fill:r[2]},gi); T(gi,PXv(r[1])-10,ry[i]+rowH/2+9,r[1].toFixed(1),25,{anchor:'end',weight:600,fill:i?C.ink:'#fff'}); return gi; });
+  E('line',{x1:PXv(full),y1:292,x2:PXv(full),y2:868,stroke:C.blueDeep,'stroke-width':3,'stroke-dasharray':'8 8'},gR);
+  const end=document.getElementById('end'); document.getElementById('endurl').textContent=URL_TEXT;
+  const slots=[[1.4,5.0],[5.0,8.6],[8.6,12.2]];
+  UPD.push(t=>{ const v=lin(t,a,a+0.45); op(g,v); if(t<a-0.1){ end.style.opacity=0; return; } const lt=t-a;
+    op(gC,lin(lt,0.3,0.9)); op(gR,lin(lt,0.8,1.4));
+    let active=null; alts.forEach((al,i)=>{ const [s,e]=slots[i]; const w=win(lt,s,e,0.4); op(al.g,w); if(w>0) al.upd(lin(lt,s,e)); if(lt>=s+0.2&&lt<e-0.2) active=al.rows; });
+    items.forEach((it,i)=>op(it, i===0||!active||active.includes(i)?1:0.28));
+    end.style.opacity=lin(t,ea,ea+0.5).toFixed(3);
+  });
+})();
+
+/* ---------------------------------------------------------------- driver */
+function seek(t){ UPD.forEach(f=>f(t)); CAPS.forEach(c=>{ c.d.style.opacity=vis(t,c.a,c.b,0.4,0.35).toFixed(3); }); SUBS.forEach(c=>{ c.d.style.opacity=vis(t,c.a,c.b,0.3,0.3).toFixed(3); }); }
+window.seek=seek; window.DURATION=DURATION; window.TL=TL;
+window.ready=preload().then(()=>{ seek(0); return true; });
+if(location.hash==='#play'){ window.ready.then(()=>{ const t0=performance.now(); (function loop(){ seek(((performance.now()-t0)/1000)%DURATION); requestAnimationFrame(loop); })(); }); }
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COIN: Few-shot Task Learning via Compositional Concept Inference</title>
+<meta name="description" content="COIN learns new tasks from a few demonstrations by inferring concepts and composing them. NeurIPS 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root { --ink:#1f2933; --muted:#6b7480; --rule:#e3e6ea; --panel:#f5f6f8;
+        --blue:#3F66A8; --blue-soft:#E9F0FB; --amber:#B97D0C; --amber-soft:#FCE3B4; --pink:#6E48B8; --green:#0E857C; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:#fff; color:var(--ink); font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif; font-size:17px; line-height:1.6; }
+a { color:var(--blue); }
+nav { position:sticky; top:0; background:rgba(255,255,255,.95); backdrop-filter:blur(6px); border-bottom:1px solid var(--rule); z-index:5; }
+nav div { max-width:1080px; margin:0 auto; padding:12px 20px; display:flex; gap:24px; font-size:15px; align-items:center; flex-wrap:wrap; }
+nav a { color:var(--ink); text-decoration:none; } nav a:hover { color:var(--blue); } nav a.brand { font-weight:700; margin-right:auto; letter-spacing:.01em; }
+main { max-width:1080px; margin:0 auto; padding:0 20px 80px; }
+header { text-align:center; padding:60px 0 30px; }
+h1 { font-size:clamp(29px,4.4vw,46px); line-height:1.14; letter-spacing:-0.022em; font-weight:700; margin:0 0 22px; text-wrap:balance; }
+.authors { font-size:20px; font-weight:500; margin:0 0 6px; } .authors span { margin:0 14px; white-space:nowrap; }
+.affil, .venue { color:var(--muted); margin:0; } .venue { margin-bottom:24px; }
+.links { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+.btn { padding:9px 22px; border-radius:999px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; font-size:15px; }
+.btn.soon { background:#eef0f3; color:var(--muted); }
+video { display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--rule); background:#fff; }
+.tldr { font-size:clamp(19px,2.4vw,24px); line-height:1.42; text-align:center; max-width:840px; margin:34px auto 0; text-wrap:balance; }
+.a { color:var(--amber); font-weight:600; } .b { color:var(--blue); font-weight:600; } .p { color:var(--pink); font-weight:600; } .g { color:var(--green); font-weight:600; }
+section { padding-top:64px; }
+h2 { font-size:28px; letter-spacing:-0.015em; margin:0 0 6px; }
+h2 + .lead { color:var(--muted); margin:0 0 8px; }
+p { margin:0 0 14px; max-width:76ch; }
+.block { margin-top:38px; }
+.block .k { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:var(--ink); color:#fff; font-weight:600; font-size:16px; margin-right:12px; vertical-align:2px; }
+.block h3 { font-size:22px; letter-spacing:-0.01em; margin:0 0 8px; line-height:1.3; }
+.block p { margin-bottom:16px; }
+.block video + video { margin-top:14px; }
+pre { background:var(--panel); border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:13.5px; line-height:1.5; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px; }
+</style>
+</head>
+<body>
+<nav><div><a class="brand" href="#">COIN</a><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#findings">Findings</a><a href="#bibtex">BibTeX</a></div></nav>
+<main>
+<header>
+  <h1>Few-shot Task Learning via Compositional Concept Inference</h1>
+  <p class="authors"><span>Hanming Ye</span><span>Yiding Song</span><span>Yilun Du</span></p>
+  <p class="affil">Harvard University</p>
+  <p class="venue">NeurIPS 2026</p>
+  <div class="links"><a class="btn" href="assets/paper.pdf">Paper</a><span class="btn soon">arXiv (soon)</span><a class="btn" href="https://github.com/DozenDucc/compositional-concept-inference">Code</a></div>
+</header>
+<video src="assets/coin.mp4" poster="assets/poster.jpg" controls autoplay muted loop playsinline preload="metadata" aria-label="COIN overview video"></video>
+<p class="tldr">Given a few demonstrations of a new task, COIN <span class="a">infers the concepts</span> behind them and <span class="b">composes</span> those concepts into actions.</p>
+
+<section id="abstract"><h2>Abstract</h2><p>Humans can learn new tasks from just a few demonstrations. Prior methods like behavior cloning struggle to replicate this ability because they imitate demonstrations without learning the underlying concepts, such as goals, positional relations, and constraints. To address this challenge, we propose COIN, an approach that solves novel tasks by inferring familiar concepts from contextual demonstrations then composing them. We implement this approach with a diffusion model, and show that it is effective at few-shot learning across diverse domains. On tasks including object rearrangement and goal-oriented navigation, COIN recombines previously seen concepts to solve novel tasks at inference time. On the LIBERO robotics benchmark, COIN achieves a 96.6% average success rate on LIBERO-90, matching pretrained policies such as &pi;<sub>0</sub> with roughly 7&times; fewer parameters. When fine-tuning on unseen tasks with limited demonstrations, COIN outperforms baselines by an increased margin, highlighting the advantage of concept inference over end-to-end policy adaptation in the few-shot regime.</p></section>
+
+<section id="method"><h2>Method</h2>
+  <div class="block"><h3><span class="k">1</span>Infer the concepts</h3><p>An <span class="a">encoder</span> reads the demonstrations and produces a small set of concept latents, one vector per concept, such as <span class="p">triangle right of square</span> and <span class="g">circle above square</span>.</p><video src="assets/method1.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="block"><h3><span class="k">2</span>Compose them</h3><p>The <span class="b">policy</span> makes one prediction per concept and adds them together, so concepts learned in separate tasks combine at test time.</p><video src="assets/method2.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="block"><h3><span class="k">3</span>Train both with one loss</h3><p>One demonstration of a task is sampled as context and another as the target. A single action loss trains the encoder and the policy together.</p><video src="assets/train.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+</section>
+
+<section id="findings"><h2>Findings</h2>
+  <div class="block"><h3><span class="k">1</span>COIN infers concepts and composes them to solve unseen tasks</h3><p>COIN solves unseen tasks in object rearrangement, goal-oriented navigation, and robot manipulation. More concept latents give a finer resolution of the concept space, not a larger support.</p><video src="assets/finding1a.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/finding1b.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="block"><h3><span class="k">2</span>Demonstration-inferred concepts disambiguate the intended behavior</h3><p>When several tasks share one instruction, a demonstration disambiguates which task is meant.</p><video src="assets/finding2.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="block"><h3><span class="k">3</span>Training the encoder and policy jointly works best</h3><p>A separate encoder loss, language in place of demonstrations, or using the target as its own context all lower success on LIBERO-90.</p><video src="assets/finding3.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2><pre>@inproceedings{ye2026coin,
+  title     = {Few-shot Task Learning via Compositional Concept Inference},
+  author    = {Ye, Hanming and Song, Yiding and Du, Yilun},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</pre></section>
+<footer>Few-shot Task Learning via Compositional Concept Inference &middot; NeurIPS 2026</footer>
+</main>
+</body>
+</html>

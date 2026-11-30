@@ -38,9 +38,6 @@ p { margin:0 0 14px; }
 figure { margin:22px 0 0; }
 figcaption { color:var(--muted); font-size:15px; line-height:1.5; margin-top:12px; }
 figcaption b { color:var(--ink); font-weight:600; }
-.tabs { display:flex; gap:8px; margin:22px 0 12px; flex-wrap:wrap; }
-.tabs button { font:inherit; font-size:15px; font-weight:600; padding:8px 18px; border-radius:999px; border:1px solid var(--rule); background:#fff; color:var(--ink); cursor:pointer; }
-.tabs button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
 .rolls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:22px; }
 .rolls.six { grid-template-columns:repeat(6,minmax(0,1fr)); }
 .rolls video { border-radius:10px; background:#111; aspect-ratio:1; }
@@ -54,6 +51,22 @@ thead th { font-weight:600; border-top:2px solid var(--ink); border-bottom:1px s
 tbody tr:last-child td { border-bottom:2px solid var(--ink); font-weight:700; }
 .three { display:flex; flex-wrap:wrap; justify-content:space-between; gap:24px 20px; align-items:flex-end; } .three div { flex:1 1 250px; text-align:center; color:var(--muted); font-size:15px; } .three img { height:230px; width:auto; max-width:100%; object-fit:contain; margin:0 auto 6px; }
 figure.narrow img { width:86%; margin:0 auto; }
+.steps { list-style:none; margin:26px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px 30px; counter-reset:s; }
+.steps li { counter-increment:s; border-top:2px solid var(--ink); padding-top:12px; }
+.steps li b { display:block; font-size:18px; margin-bottom:4px; } .steps li b::before { content:counter(s) ". "; }
+.kw { margin-top:26px; border:1px solid var(--rule); border-radius:12px; padding:20px 22px 14px; }
+.kw .ctl { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.kw label { font-weight:600; } .kw output { font-weight:700; font-size:26px; color:var(--blue); min-width:3.2em; }
+.kw input[type=range] { flex:1 1 220px; max-width:360px; accent-color:var(--blue); }
+.kw svg { display:block; width:100%; max-width:700px; height:auto; margin:6px auto 0; }
+.bars { margin-top:22px; display:grid; gap:6px; font-variant-numeric:tabular-nums; }
+.bars h4 { font-size:15px; font-weight:600; color:var(--muted); margin:14px 0 2px; letter-spacing:.01em; }
+.bars .r { display:grid; grid-template-columns:minmax(150px,250px) 1fr 3.2em; gap:14px; align-items:center; font-size:15.5px; }
+.bars .r span:first-child { text-align:right; }
+.bars .t { background:#eef0f3; border-radius:5px; height:26px; position:relative; }
+.bars .t i { display:block; height:100%; border-radius:5px; } .bars em { font-style:normal; font-weight:600; text-align:right; }
+.bars .r.coin span:first-child, .bars .r.coin em { font-weight:700; }
+@media (max-width:560px) { .bars .r { grid-template-columns:1fr 3.2em; gap:2px 10px; } .bars .r span:first-child { text-align:left; grid-column:1 / -1; } }
 pre { background:var(--panel); border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:13.5px; line-height:1.5; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
 footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px; }
 </style>
@@ -76,26 +89,28 @@ footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px
 <section id="method"><h2>Method</h2>
   <figure><img src="assets/fig/main_method.png" alt="COIN overview: an encoder maps context demonstrations to K concept latents; the policy predicts one noise term per latent and sums them." width="2000" height="886">
   <figcaption><b>COIN overview.</b> An encoder maps context demonstrations into K latent concepts. A policy predicts one noise term per latent and sums them. The encoder and policy are trained jointly with a single denoising loss on a target trajectory sampled independently of the context demonstrations.</figcaption></figure>
-  <div class="tabs" role="group" aria-label="Method animation"><button data-src="assets/method1.mp4" aria-pressed="true">1 &middot; Infer concepts</button><button data-src="assets/method2.mp4" aria-pressed="false">2 &middot; Compose</button><button data-src="assets/train.mp4" aria-pressed="false">3 &middot; Train</button></div>
-  <video class="frame" id="methodclip" src="assets/method1.mp4" autoplay muted loop playsinline preload="metadata"></video>
+  <ol class="steps"><li><b>Infer</b>An encoder reads the demonstrations of a task and produces K concept latents.</li><li><b>Compose</b>The diffusion policy makes one prediction per latent and adds them together.</li><li><b>Train jointly</b>A context and a target are sampled from the same task. One action loss trains both encoder and policy.</li></ol>
 </section>
 
 <section id="findings"><h2>Findings</h2>
   <div class="block"><h3><span class="k">1</span>COIN infers concepts and composes them to solve unseen tasks</h3>
     <figure><img src="assets/fig/obj_rearrangement.png" alt="Object rearrangement tasks and accuracy of COIN and baselines on training, compositional and novel-concept tasks, and accuracy against the number of latent concepts." width="2000" height="718">
     <figcaption><b>Object rearrangement.</b> (a) Training tasks contain a single spatial relation between two objects. Held-out compositional tasks require several training relations at once, and novel-concept tasks require relations not seen in training. (b) COIN outperforms baselines on all categories of tasks. (c) Increasing the number of concept latents K improves accuracy on compositions of training concepts but has little effect on novel-concept tasks.</figcaption></figure>
-    <figure><video class="frame" src="assets/finding1b.mp4" autoplay muted loop playsinline preload="metadata"></video></figure>
+    <figure class="kw"><div class="ctl"><label for="kslider">Number of concept latents</label><input id="kslider" type="range" min="1" max="6" step="1" value="2"><output id="kout" for="kslider">K = 2</output></div>
+      <svg id="kmesh" viewBox="0 0 760 560" role="img" aria-label="A mesh on the support of the training concepts that becomes finer as K grows. A composition lies on the surface; a novel concept lies above it."></svg>
+      <figcaption><b>Why more latents help compositions only.</b> Our hypothesis is that more latents improve the resolution of the learned compositional space but do not expand its support. A composition lies on the support, so a finer mesh reaches it. A novel concept lies off the support, at a distance that no refinement changes. Drag the slider to change K.</figcaption></figure>
     <figure class="narrow"><img src="assets/fig/goal_navigation.png" alt="Goal-oriented navigation tasks and accuracy of COIN and baselines on training tasks, compositions, and compositions from new initial states." width="2000" height="942">
     <figcaption><b>Goal-oriented navigation.</b> (a) Training tasks specify a single attribute, while held-out tasks require two attributes, such as navigating to the red bowl, and distractors share one attribute with the target. (b) COIN achieves the highest accuracy on training tasks, held-out compositions, and compositions evaluated from new initial states.</figcaption></figure>
   </div>
   <div class="block"><h3><span class="k">2</span>Demonstration-inferred concepts disambiguate the intended behavior</h3>
     <figure><img src="assets/fig/mechanisms.png" alt="Mechanisms of COIN: composing separately learned relations, and success rates when several tasks share the same language prompt." width="2000" height="614">
     <figcaption><b>Mechanisms of COIN.</b> (a) COIN infers reusable concepts from demonstrations and composes them to solve unseen tasks. (b) Demonstration-inferred concepts help select the intended behavior when multiple tasks share similar or identical language prompts.</figcaption></figure>
-    <div class="rolls trio"><video src="assets/roll/t010.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t025.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t031.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+    <div class="rolls trio"><video src="assets/roll/t010.mp4" poster="assets/roll/t010.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t025.mp4" poster="assets/roll/t025.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t031.mp4" poster="assets/roll/t031.jpg" muted loop playsinline preload="metadata"></video></div>
     <figcaption>COIN rollouts for three LIBERO-90 tasks that share the instruction &ldquo;put the black bowl on top of the cabinet&rdquo;.</figcaption>
   </div>
   <div class="block"><h3><span class="k">3</span>Training the encoder and policy jointly works best</h3>
-    <figure><video class="frame" src="assets/finding3.mp4" autoplay muted loop playsinline preload="metadata"></video></figure>
+    <p>Changing one component of COIN at a time lowers success on LIBERO-90.</p>
+    <div class="bars" role="img" aria-label="Success on LIBERO-90 when one component of COIN is changed"><div class="r coin"><span>COIN</span><span class="t"><i style="width:95.1%;background:#5F8AD0"></i></span><em>95.1</em></div><h4>The encoder gets its own loss</h4><div class="r"><span>Encoder loss: TecNets</span><span class="t"><i style="width:86.4%;background:#EBA86D"></i></span><em>86.4</em></div><div class="r"><span>Encoder loss: variational</span><span class="t"><i style="width:85.0%;background:#EBA86D"></i></span><em>85.0</em></div><h4>Demonstrations are replaced as the conditioning</h4><div class="r"><span>Conditioning: trainable T5</span><span class="t"><i style="width:84.3%;background:#C893DA"></i></span><em>84.3</em></div><div class="r"><span>Conditioning: task label</span><span class="t"><i style="width:66.2%;background:#C893DA"></i></span><em>66.2</em></div><div class="r"><span>Conditioning: frozen T5</span><span class="t"><i style="width:64.5%;background:#C893DA"></i></span><em>64.5</em></div><h4>The context is chosen differently</h4><div class="r"><span>Context: fixed pair</span><span class="t"><i style="width:80.7%;background:#92CD8A"></i></span><em>80.7</em></div><div class="r"><span>Context: target trajectory</span><span class="t"><i style="width:63.5%;background:#92CD8A"></i></span><em>63.5</em></div></div>
   </div>
 </section>
 
@@ -103,14 +118,12 @@ footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px
   <div class="tables">
     <div class="tw"><table><caption><b>LIBERO-90</b> comparison.</caption><thead><tr><th>Method</th><th>LIBERO-90</th></tr></thead><tbody>
       <tr><td>Diffusion Policy</td><td>64.5</td></tr><tr><td>BAKU</td><td>90.0</td></tr><tr><td>MoDE</td><td>91.0</td></tr><tr><td>&pi;<sub>0</sub></td><td>92.3</td></tr><tr><td>FLOWER</td><td>94.7</td></tr><tr><td>COIN</td><td>96.6 &plusmn; 0.2</td></tr></tbody></table></div>
-    <div class="tw"><table><caption><b>Changing one component</b> of COIN.</caption><thead><tr><th>Variant</th><th>Success</th></tr></thead><tbody>
-      <tr><td>Conditioning: task label</td><td>66.2</td></tr><tr><td>Conditioning: frozen T5</td><td>64.5</td></tr><tr><td>Conditioning: trainable T5</td><td>84.3</td></tr><tr><td>Context: fixed pair</td><td>80.7</td></tr><tr><td>Context: target trajectory</td><td>63.5</td></tr><tr><td>Encoder loss: TecNets</td><td>86.4</td></tr><tr><td>Encoder loss: variational</td><td>85.0</td></tr><tr><td>COIN</td><td>95.1</td></tr></tbody></table></div>
     <div class="tw"><table><caption><b>Few-shot learning</b> of held-out tasks.</caption><thead><tr><th>Method</th><th>1 demo</th><th>5 demos</th></tr></thead><tbody>
       <tr><td>Language (trainable T5)</td><td>39.8</td><td>67.2 &plusmn; 0.4</td></tr><tr><td>In-context</td><td>38.5</td><td>70.5</td></tr><tr><td>&pi;<sub>0</sub></td><td>36.5</td><td>59.5</td></tr><tr><td>TecNets</td><td>33.6 &plusmn; 0.4</td><td>64.3</td></tr><tr><td>Task label</td><td>25.3</td><td>65.5 &plusmn; 1.4</td></tr><tr><td>COIN</td><td>52.3 &plusmn; 4.4</td><td>77.5 &plusmn; 0.3</td></tr></tbody></table></div>
   </div>
   <figure><div class="three"><div><img src="assets/fig/fewshot_a.png" alt="Few-shot fine-tuning success against demonstrations per task for COIN, pi0 and Diffusion Policy." width="914" height="783">(a) Few-shot fine-tuning</div><div><img src="assets/fig/fewshot_b.png" alt="Freezing parts of COIN during fine-tuning." width="1000" height="707">(b) Freezing components</div><div><img src="assets/fig/fewshot_c.png" alt="Effect of the latent dimension." width="1000" height="668">(c) Latent dimension</div></div>
   <figcaption><b>Few-shot fine-tuning and latent dimension on LIBERO.</b> (a) Models are pretrained on LIBERO-80 and fine-tuned on held-out tasks with a limited number of demonstrations per task. COIN outperforms Diffusion Policy at every budget and &pi;<sub>0</sub> up to 25 demonstrations. (b) Freezing the denoising backbone performs similarly to full fine-tuning, while freezing the demonstration encoder hurts performance in low-data regimes. (c) Intermediate latent sizes perform best.</figcaption></figure>
-  <div class="rolls six"><video src="assets/roll/t000.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t018.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t039.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t047.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t060.mp4" autoplay muted loop playsinline preload="metadata"></video><video src="assets/roll/t073.mp4" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="rolls six"><video src="assets/roll/t000.mp4" poster="assets/roll/t000.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t018.mp4" poster="assets/roll/t018.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t039.mp4" poster="assets/roll/t039.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t047.mp4" poster="assets/roll/t047.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t060.mp4" poster="assets/roll/t060.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t073.mp4" poster="assets/roll/t073.jpg" muted loop playsinline preload="metadata"></video></div>
   <figcaption>COIN rollouts on LIBERO-90.</figcaption>
 </section>
 
@@ -123,11 +136,42 @@ footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px
 <footer>Few-shot Task Learning via Compositional Concept Inference &middot; NeurIPS 2026</footer>
 </main>
 <script>
-const clip=document.getElementById('methodclip');
-document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-  clip.src=b.dataset.src; clip.play().catch(()=>{});
-}));
+/* rollouts play only while they are on screen */
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), {threshold: 0.35}) : null;
+document.querySelectorAll('.rolls video').forEach(v => { if (io) io.observe(v); else v.setAttribute('autoplay', ''); });
+
+/* the support of the training concepts as a curved surface, with a mesh whose resolution is set by K */
+const MESH={"T":[0.28,0.18],"F":[0.72,0.6],"A":0.4,"B":1.35,"levels":[{"pts":[[0.0,0.0],[0.5,0.0],[1.0,0.0],[0.0,0.5],[0.5,0.5],[1.0,0.5],[0.0,1.0],[0.5,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[9,7,4],[7,9,8],[9,5,8],[1,9,4],[9,1,2],[5,9,2],[3,1,4],[1,3,0],[7,3,4],[3,7,6]],"zT":0.0355},{"pts":[[0.0,0.0],[0.3333,0.0],[0.6667,0.0],[1.0,0.0],[0.0,0.3333],[0.3333,0.3333],[0.6667,0.3333],[1.0,0.3333],[0.0,0.6667],[0.3333,0.6667],[0.6667,0.6667],[1.0,0.6667],[0.0,1.0],[0.3333,1.0],[0.6667,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[16,11,10],[16,7,11],[16,6,7],[6,16,10],[11,14,10],[14,11,15],[8,13,12],[13,8,9],[14,13,10],[13,9,10],[7,6,3],[6,2,3],[8,5,9],[5,8,4],[9,5,10],[5,6,10],[1,4,0],[1,5,4],[6,1,2],[5,1,6]],"zT":0.139},{"pts":[[0.0,0.0],[0.25,0.0],[0.5,0.0],[0.75,0.0],[1.0,0.0],[0.0,0.25],[0.25,0.25],[0.5,0.25],[0.75,0.25],[1.0,0.25],[0.0,0.5],[0.25,0.5],[0.5,0.5],[0.75,0.5],[1.0,0.5],[0.0,0.75],[0.25,0.75],[0.5,0.75],[0.75,0.75],[1.0,0.75],[0.0,1.0],[0.25,1.0],[0.5,1.0],[0.75,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[25,19,18],[19,25,14],[25,13,14],[17,25,18],[25,17,12],[13,25,12],[1,5,0],[5,1,6],[15,21,20],[21,15,16],[11,5,6],[5,11,10],[15,11,16],[11,15,10],[9,3,4],[3,9,8],[7,11,6],[11,7,12],[1,7,6],[7,1,2],[7,3,8],[3,7,2],[23,19,24],[19,23,18],[17,11,12],[11,17,16],[17,21,16],[21,17,22],[23,17,18],[17,23,22],[13,7,8],[7,13,12],[9,13,8],[13,9,14]],"zT":0.1705},{"pts":[[0.0,0.0],[0.2,0.0],[0.4,0.0],[0.6,0.0],[0.8,0.0],[1.0,0.0],[0.0,0.2],[0.2,0.2],[0.4,0.2],[0.6,0.2],[0.8,0.2],[1.0,0.2],[0.0,0.4],[0.2,0.4],[0.4,0.4],[0.6,0.4],[0.8,0.4],[1.0,0.4],[0.0,0.6],[0.2,0.6],[0.4,0.6],[0.6,0.6],[0.8,0.6],[1.0,0.6],[0.0,0.8],[0.2,0.8],[0.4,0.8],[0.6,0.8],[0.8,0.8],[1.0,0.8],[0.0,1.0],[0.2,1.0],[0.4,1.0],[0.6,1.0],[0.8,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[36,28,27],[21,36,27],[21,15,36],[15,16,36],[16,22,36],[36,22,28],[32,27,33],[27,32,26],[11,4,5],[4,11,10],[4,9,3],[9,4,10],[12,19,18],[19,12,13],[20,13,14],[20,19,13],[12,7,13],[7,12,6],[20,25,19],[25,20,26],[19,25,18],[25,24,18],[34,29,35],[34,28,29],[27,34,33],[28,34,27],[1,6,0],[1,7,6],[13,8,14],[7,8,13],[24,31,30],[25,31,24],[32,31,26],[31,25,26],[21,27,26],[20,21,26],[8,15,14],[15,8,9],[15,20,14],[15,21,20],[11,16,10],[17,16,11],[16,9,10],[16,15,9],[9,2,3],[8,2,9],[1,2,7],[2,8,7],[22,17,23],[22,16,17],[29,22,23],[28,22,29]],"zT":0.1786},{"pts":[[0.0,0.0],[0.1667,0.0],[0.3333,0.0],[0.5,0.0],[0.6667,0.0],[0.8333,0.0],[1.0,0.0],[0.0,0.1667],[0.1667,0.1667],[0.3333,0.1667],[0.5,0.1667],[0.6667,0.1667],[0.8333,0.1667],[1.0,0.1667],[0.0,0.3333],[0.1667,0.3333],[0.3333,0.3333],[0.5,0.3333],[0.6667,0.3333],[0.8333,0.3333],[1.0,0.3333],[0.0,0.5],[0.1667,0.5],[0.3333,0.5],[0.5,0.5],[0.6667,0.5],[0.8333,0.5],[1.0,0.5],[0.0,0.6667],[0.1667,0.6667],[0.3333,0.6667],[0.5,0.6667],[0.6667,0.6667],[0.8333,0.6667],[1.0,0.6667],[0.0,0.8333],[0.1667,0.8333],[0.3333,0.8333],[0.5,0.8333],[0.6667,0.8333],[0.8333,0.8333],[1.0,0.8333],[0.0,1.0],[0.1667,1.0],[0.3333,1.0],[0.5,1.0],[0.6667,1.0],[0.8333,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[32,25,49],[33,32,49],[26,33,49],[25,26,49],[47,41,48],[41,47,40],[22,28,21],[28,22,29],[22,23,29],[23,30,29],[23,15,16],[15,23,22],[4,10,3],[10,4,11],[17,23,16],[23,17,24],[17,10,11],[18,17,11],[23,31,30],[31,23,24],[31,37,30],[37,31,38],[14,22,21],[14,15,22],[17,25,24],[25,17,18],[33,41,40],[33,34,41],[32,31,24],[25,32,24],[44,37,38],[44,38,45],[35,36,42],[36,43,42],[36,28,29],[28,36,35],[44,36,37],[36,44,43],[30,36,29],[37,36,30],[26,20,27],[20,26,19],[34,26,27],[33,26,34],[26,25,18],[19,26,18],[12,5,6],[13,12,6],[4,12,11],[12,4,5],[12,20,19],[20,12,13],[12,18,11],[12,19,18],[39,46,45],[38,39,45],[47,39,40],[46,39,47],[31,39,38],[32,39,31],[39,33,40],[39,32,33],[14,8,15],[8,14,7],[8,7,0],[1,8,0],[10,9,3],[9,2,3],[17,9,10],[9,17,16],[2,9,1],[9,8,1],[15,9,16],[8,9,15]],"zT":0.1855},{"pts":[[0.0,0.0],[0.1429,0.0],[0.2857,0.0],[0.4286,0.0],[0.5714,0.0],[0.7143,0.0],[0.8571,0.0],[1.0,0.0],[0.0,0.1429],[0.1429,0.1429],[0.2857,0.1429],[0.4286,0.1429],[0.5714,0.1429],[0.7143,0.1429],[0.8571,0.1429],[1.0,0.1429],[0.0,0.2857],[0.1429,0.2857],[0.2857,0.2857],[0.4286,0.2857],[0.5714,0.2857],[0.7143,0.2857],[0.8571,0.2857],[1.0,0.2857],[0.0,0.4286],[0.1429,0.4286],[0.2857,0.4286],[0.4286,0.4286],[0.5714,0.4286],[0.7143,0.4286],[0.8571,0.4286],[1.0,0.4286],[0.0,0.5714],[0.1429,0.5714],[0.2857,0.5714],[0.4286,0.5714],[0.5714,0.5714],[0.7143,0.5714],[0.8571,0.5714],[1.0,0.5714],[0.0,0.7143],[0.1429,0.7143],[0.2857,0.7143],[0.4286,0.7143],[0.5714,0.7143],[0.7143,0.7143],[0.8571,0.7143],[1.0,0.7143],[0.0,0.8571],[0.1429,0.8571],[0.2857,0.8571],[0.4286,0.8571],[0.5714,0.8571],[0.7143,0.8571],[0.8571,0.8571],[1.0,0.8571],[0.0,1.0],[0.1429,1.0],[0.2857,1.0],[0.4286,1.0],[0.5714,1.0],[0.7143,1.0],[0.8571,1.0],[1.0,1.0],[0.72,0.6]],"tris":[[45,44,64],[46,45,64],[38,46,64],[44,36,64],[37,38,64],[36,37,64],[4,5,13],[12,4,13],[15,6,7],[6,15,14],[6,14,13],[5,6,13],[4,11,3],[11,4,12],[51,60,59],[60,51,52],[29,20,21],[20,29,28],[20,12,13],[21,20,13],[1,9,0],[9,8,0],[9,16,8],[16,9,17],[51,44,52],[44,51,43],[51,50,43],[43,50,42],[32,41,40],[41,32,33],[18,25,17],[25,18,26],[25,16,17],[16,25,24],[32,25,33],[25,32,24],[25,34,33],[34,25,26],[34,43,42],[34,35,43],[27,34,26],[34,27,35],[34,41,33],[41,34,42],[60,53,61],[53,60,52],[44,53,52],[53,44,45],[14,22,13],[22,21,13],[15,22,14],[23,22,15],[2,10,1],[10,9,1],[11,10,3],[10,2,3],[9,10,17],[10,18,17],[10,19,18],[19,10,11],[19,11,12],[20,19,12],[19,27,26],[18,19,26],[19,20,28],[27,19,28],[27,36,35],[36,27,28],[36,44,43],[35,36,43],[58,51,59],[58,50,51],[58,49,50],[49,58,57],[49,57,56],[48,49,56],[50,49,42],[49,41,42],[49,48,40],[41,49,40],[47,38,39],[38,47,46],[54,62,61],[53,54,61],[54,55,63],[62,54,63],[54,53,45],[46,54,45],[47,54,46],[54,47,55],[29,37,28],[37,36,28],[30,37,29],[37,30,38],[39,30,31],[38,30,39],[30,29,21],[22,30,21],[30,23,31],[30,22,23]],"zT":0.19006}]};
+(function () {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('kmesh'), slider = document.getElementById('kslider'), out = document.getElementById('kout');
+  const E = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; (parent || svg).appendChild(e); return e; };
+  const mix = (h1, h2, u) => { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const a = p(h1), b = p(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * u).toString(16).padStart(2, '0')).join(''); };
+  const cl = x => Math.max(0, Math.min(1, x));
+  const Z = (u, v) => MESH.A - MESH.B * ((u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5));
+  const PR = (u, v, z) => [70 + 470 * u + 180 * v, 446 - 30 * u - 200 * v - 280 * z];
+  const light = [-0.42, -0.38, 0.82], blue = '#3F66A8', salmon = '#D4675B';
+  const [uT, vT] = MESH.T, [uF, vF] = MESH.F, Tp = PR(uT, vT, Z(uT, vT)), Fp = PR(uF, vF, Z(uF, vF)), Np = [Fp[0], Fp[1] - 150];
+  const inTri = (q, A, B, C) => { const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); const l1 = ((B[1] - C[1]) * (q[0] - C[0]) + (C[0] - B[0]) * (q[1] - C[1])) / d, l2 = ((C[1] - A[1]) * (q[0] - C[0]) + (A[0] - C[0]) * (q[1] - C[1])) / d; return l1 >= -1e-9 && l2 >= -1e-9 && l1 + l2 <= 1 + 1e-9; };
+  const layers = MESH.levels.map(L => { const g = E('g', {}); const P3 = L.pts.map(p => [p[0], p[1], Z(p[0], p[1])]), P2 = P3.map(p => PR(p[0], p[1], p[2]));
+    L.tris.slice().sort((A, B) => (L.pts[B[0]][1] + L.pts[B[1]][1] + L.pts[B[2]][1]) - (L.pts[A[0]][1] + L.pts[A[1]][1] + L.pts[A[2]][1])).forEach(tr => {
+      const [p, q, r] = tr.map(i => P3[i]); const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+      let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; if (n[2] < 0) n = n.map(x => -x);
+      const sh = cl(((n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / Math.hypot(...n) - 0.35) / 0.6), hit = inTri(MESH.T, L.pts[tr[0]], L.pts[tr[1]], L.pts[tr[2]]);
+      E('polygon', {points: tr.map(i => P2[i].map(x => x.toFixed(1)).join(',')).join(' '), fill: hit ? mix('#7FA2DE', '#B9CCF0', sh) : mix('#B4C8EA', '#F3F7FD', sh), stroke: '#6F8FCB', 'stroke-width': 1.3, 'stroke-linejoin': 'round'}, g); });
+    P2.forEach(p => E('circle', {cx: p[0], cy: p[1], r: 3, fill: blue}, g));
+    const Mp = PR(uT, vT, L.zT); E('line', {x1: Tp[0], y1: Tp[1], x2: Mp[0], y2: Mp[1], stroke: blue, 'stroke-width': 4, 'stroke-linecap': 'round'}, g); E('circle', {cx: Mp[0], cy: Mp[1], r: 5, fill: blue}, g);
+    g.style.display = 'none'; return g; });
+  E('ellipse', {cx: Fp[0], cy: Fp[1], rx: 13, ry: 6, fill: '#1f2933', opacity: 0.28});
+  E('line', {x1: Np[0], y1: Np[1], x2: Fp[0], y2: Fp[1], stroke: salmon, 'stroke-width': 4, 'stroke-dasharray': '8 8', 'stroke-linecap': 'round'});
+  E('circle', {cx: Fp[0], cy: Fp[1], r: 5, fill: salmon});
+  E('circle', {cx: Tp[0], cy: Tp[1], r: 8, fill: '#fff', stroke: blue, 'stroke-width': 4}); E('circle', {cx: Np[0], cy: Np[1], r: 8, fill: '#fff', stroke: salmon, 'stroke-width': 4});
+  const halo = {'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 6, 'stroke-linejoin': 'round', 'font-size': 20, 'font-weight': 600};
+  E('text', Object.assign({x: Tp[0] - 16, y: Tp[1] - 14, 'text-anchor': 'end', fill: blue}, halo), svg, 'composition');
+  E('text', Object.assign({x: Np[0] + 18, y: Np[1] + 7, fill: salmon}, halo), svg, 'novel concept');
+  const c0 = PR(0, 0, Z(0, 0)); E('text', {x: c0[0] + 4, y: c0[1] + 30, fill: blue, 'font-size': 14, 'font-weight': 600, 'letter-spacing': '0.08em'}, svg, 'SUPPORT OF THE TRAINING CONCEPTS');
+  const show = () => { const k = +slider.value; layers.forEach((g, i) => { g.style.display = i === k - 1 ? '' : 'none'; }); out.textContent = 'K = ' + k; };
+  slider.addEventListener('input', show); show();
+})();
 </script>
 </body>
 </html>

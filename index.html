@@ -7,127 +7,172 @@
 <meta name="description" content="COIN learns new tasks from a few demonstrations by inferring concepts and composing them. NeurIPS 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-:root { --ink:#1f2933; --muted:#6b7480; --rule:#e3e6ea; --panel:#f5f6f8; --blue:#3F66A8; --amber:#B97D0C; }
+:root { --ink:#1f2933; --muted:#6b7480; --rule:#e3e6ea; --panel:#f6f7f9; --blue:#3F66A8; --amber:#B97D0C; --amber-line:#E2A32B; --blue-line:#5F8AD0; }
 * { box-sizing:border-box; }
-html { scroll-behavior:smooth; }
+html { scroll-behavior:smooth; scroll-padding-top:64px; }
 body { margin:0; background:#fff; color:var(--ink); font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif; font-size:17px; line-height:1.6; }
 a { color:var(--blue); }
+.wrap { max-width:1080px; margin:0 auto; padding-inline:20px; }
+.narrow { max-width:780px; margin-inline:auto; }
 nav { position:sticky; top:0; background:rgba(255,255,255,.95); backdrop-filter:blur(6px); border-bottom:1px solid var(--rule); z-index:5; }
-nav div { max-width:980px; margin:0 auto; padding:12px 20px; display:flex; gap:24px; font-size:15px; align-items:center; flex-wrap:wrap; }
+nav .wrap { padding-block:10px; display:flex; gap:6px 22px; font-size:15px; align-items:center; flex-wrap:wrap; }
 nav a { color:var(--ink); text-decoration:none; } nav a:hover { color:var(--blue); } nav a.brand { font-weight:700; margin-right:auto; }
-main { max-width:980px; margin:0 auto; padding:0 20px 80px; }
-header { text-align:center; padding:60px 0 30px; }
+nav a.cta { background:var(--ink); color:#fff; padding:5px 14px; border-radius:999px; font-weight:600; font-size:14px; }
+header { text-align:center; padding:58px 0 8px; }
 h1 { font-size:clamp(29px,4.4vw,46px); line-height:1.14; letter-spacing:-0.022em; font-weight:700; margin:0 0 22px; text-wrap:balance; }
 .authors { font-size:20px; font-weight:500; margin:0 0 8px; display:flex; justify-content:center; flex-wrap:wrap; gap:4px 34px; }
-.affil, .venue { color:var(--muted); margin:0; line-height:1.5; } .venue { margin-bottom:26px; }
+.affil, .venue { margin:0; line-height:1.5; } .affil { color:var(--muted); } .venue { color:var(--amber); font-weight:600; margin-bottom:24px; }
 .links { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
 .btn { padding:9px 22px; border-radius:999px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; font-size:15px; }
 .btn.soon { background:#eef0f3; color:var(--muted); }
-video, figure img { display:block; width:100%; height:auto; }
-video.frame { border-radius:12px; border:1px solid var(--rule); background:#fff; }
-.tldr { font-size:clamp(19px,2.4vw,24px); line-height:1.42; text-align:center; max-width:800px; margin:34px auto 0; text-wrap:balance; }
+.tldr { font-size:clamp(17px,2vw,19px); line-height:1.5; text-align:center; max-width:760px; margin:26px auto 30px; text-wrap:balance; }
+.tldr .tag { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:13px; color:var(--muted); letter-spacing:.06em; margin-right:8px; }
 .a { color:var(--amber); font-weight:600; } .b { color:var(--blue); font-weight:600; }
-section { padding-top:64px; }
-h2 { font-size:28px; letter-spacing:-0.015em; margin:0 0 12px; }
-h3 { font-size:22px; letter-spacing:-0.01em; margin:0 0 10px; line-height:1.3; }
-h3 .k { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:var(--ink); color:#fff; font-weight:600; font-size:16px; margin-right:12px; vertical-align:2px; }
+video, img { display:block; max-width:100%; height:auto; }
+.hero video { width:100%; border-radius:14px; border:1px solid var(--rule); background:#fff; }
+.hero figcaption { text-align:center; }
+/* bands: one per section, with a centred heading */
+section { padding:62px 0 66px; border-top:1px solid var(--rule); }
+section.hero { border-top:0; padding:0 0 60px; }
+.head { text-align:center; margin-bottom:30px; }
+.head::before { content:""; display:block; width:36px; height:3px; margin:0 auto 14px; border-radius:2px; background:linear-gradient(90deg,var(--amber-line) 50%,var(--blue-line) 50%); }
+.head .kicker { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; max-width:none; }
+h2 { font-size:clamp(25px,3.2vw,32px); line-height:1.2; letter-spacing:-0.018em; margin:0; text-wrap:balance; }
+.head p { color:var(--muted); margin:10px auto 0; max-width:720px; text-wrap:balance; }
 p { margin:0 0 14px; }
-.block { margin-top:44px; }
-figure { margin:22px 0 0; }
-figcaption { color:var(--muted); font-size:15px; line-height:1.5; margin-top:12px; }
-figcaption b { color:var(--ink); font-weight:600; }
-.rolls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:22px; }
-.rolls video { border-radius:10px; background:#111; aspect-ratio:1; }
-.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:28px 30px; margin-top:22px; align-items:start; }
+/* figure cards */
+.card { border:1px solid var(--rule); border-radius:16px; padding:24px 26px 18px; background:#fff; box-shadow:0 1px 2px rgba(20,30,45,.04); }
+.card + .card { margin-top:22px; }
+.card h3 { font-size:17px; margin:0 0 14px; display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+.card h3 small { font-family:"IBM Plex Mono",ui-monospace,monospace; font-weight:400; font-size:12.5px; color:var(--muted); }
+.card img { width:100%; } .card img.w86 { width:86%; margin-inline:auto; } .card img.w92 { width:94%; margin-inline:auto; }
+.card video.clip { width:100%; border-radius:8px; }
+figure { margin:0; }
+figcaption, .cap { color:var(--muted); font-size:14.5px; line-height:1.5; margin-top:14px; text-align:center; text-wrap:balance; }
+figcaption b, .cap b { color:var(--ink); font-weight:600; }
+.when { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:10px 48px; margin:26px auto 0; max-width:940px; }
+.when h3 { font-size:17px; margin:0 0 6px; } .when ul { margin:0; padding-left:20px; } .when li { margin:3px 0; }
+.tabs { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+.tabs button { font:inherit; font-size:14.5px; font-weight:600; padding:7px 16px; border-radius:10px; border:1px solid var(--rule); background:#fff; color:var(--ink); cursor:pointer; }
+.tabs button[aria-selected="true"] { background:#e9f0fb; border-color:#b9cdee; color:var(--blue); }
+.pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:22px 34px; align-items:center; }
+@media (max-width:760px) { .pair { grid-template-columns:1fr; } }
+.rolls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.rolls video { width:100%; border-radius:10px; background:#111; aspect-ratio:1; }
+.bars { display:grid; gap:6px; font-variant-numeric:tabular-nums; max-width:860px; margin-inline:auto; }
+.bars h4 { font-size:14px; font-weight:600; color:var(--muted); margin:12px 0 2px; }
+.bars .r { display:grid; grid-template-columns:minmax(150px,240px) 1fr 3.2em; gap:14px; align-items:center; font-size:15.5px; }
+.bars .r span:first-child { text-align:right; }
+.bars .t { background:#eef0f3; border-radius:5px; height:24px; } .bars .t i { display:block; height:100%; border-radius:5px; }
+.bars em { font-style:normal; font-weight:600; text-align:right; } .bars .r.coin span:first-child, .bars .r.coin em { font-weight:700; }
+@media (max-width:560px) { .bars .r { grid-template-columns:1fr 3.2em; gap:2px 10px; } .bars .r span:first-child { text-align:left; grid-column:1 / -1; } }
+.tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:26px 44px; align-items:start; }
 .tw { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; font-size:15px; font-variant-numeric:tabular-nums; }
-caption { caption-side:bottom; text-align:left; color:var(--muted); font-size:15px; padding-top:10px; } caption b { color:var(--ink); font-weight:600; }
+caption { caption-side:top; text-align:left; font-weight:600; font-size:16px; padding-bottom:10px; } caption b { font-weight:600; }
 th, td { padding:6px 8px; text-align:left; } th:not(:first-child), td:not(:first-child) { text-align:right; white-space:nowrap; }
 thead th { font-weight:600; border-top:2px solid var(--ink); border-bottom:1px solid var(--ink); }
 tbody tr:last-child td { border-bottom:2px solid var(--ink); font-weight:700; }
-.three { display:flex; flex-wrap:wrap; justify-content:space-between; gap:24px 20px; align-items:flex-end; } .three div { flex:1 1 250px; text-align:center; color:var(--muted); font-size:15px; } .three img { height:230px; width:auto; max-width:100%; object-fit:contain; margin:0 auto 6px; }
-figure.narrow img { width:86%; margin:0 auto; }
-.pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:26px 34px; align-items:start; } .pair figure { margin-top:22px; }
-@media (max-width:760px) { .pair { grid-template-columns:1fr; } }
-.bars { margin-top:22px; display:grid; gap:6px; font-variant-numeric:tabular-nums; }
-.bars h4 { font-size:15px; font-weight:600; color:var(--muted); margin:14px 0 2px; letter-spacing:.01em; }
-.bars .r { display:grid; grid-template-columns:minmax(150px,250px) 1fr 3.2em; gap:14px; align-items:center; font-size:15.5px; }
-.bars .r span:first-child { text-align:right; }
-.bars .t { background:#eef0f3; border-radius:5px; height:26px; position:relative; }
-.bars .t i { display:block; height:100%; border-radius:5px; } .bars em { font-style:normal; font-weight:600; text-align:right; }
-.bars .r.coin span:first-child, .bars .r.coin em { font-weight:700; }
-@media (max-width:560px) { .bars .r { grid-template-columns:1fr 3.2em; gap:2px 10px; } .bars .r span:first-child { text-align:left; grid-column:1 / -1; } }
-pre { background:var(--panel); border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:13.5px; line-height:1.5; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
-footer { color:var(--muted); font-size:14px; text-align:center; padding-top:56px; }
+.three { display:flex; flex-wrap:wrap; justify-content:space-between; gap:22px 20px; align-items:flex-end; }
+.three div { flex:1 1 240px; text-align:center; color:var(--muted); font-size:14.5px; } .three img { height:220px; width:auto; max-width:100%; object-fit:contain; margin:0 auto 6px; }
+.bib { position:relative; }
+.bib button { position:absolute; right:12px; top:12px; font:inherit; font-size:13px; font-weight:600; padding:5px 12px; border-radius:8px; border:1px solid var(--rule); background:#fff; cursor:pointer; }
+pre { background:var(--panel); border:1px solid var(--rule); border-radius:12px; padding:18px 20px; margin:0; overflow-x:auto; font-size:13.5px; line-height:1.55; font-family:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
+footer { border-top:1px solid var(--rule); background:var(--panel); color:var(--muted); font-size:14px; text-align:center; padding:28px 20px; }
 </style>
 </head>
 <body>
-<nav><div><a class="brand" href="#">COIN</a><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#findings">Findings</a><a href="#libero">LIBERO</a><a href="#bibtex">BibTeX</a></div></nav>
+<nav><div class="wrap"><a class="brand" href="#">COIN</a><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#findings">Findings</a><a href="#benchmarks">Benchmarks</a><a href="#bibtex">BibTeX</a><a class="cta" href="assets/paper.pdf">Paper &#8599;</a></div></nav>
 <main>
-<header>
-  <h1>Few-shot Task Learning via Compositional Concept Inference</h1>
-  <p class="authors"><span>Hanming Ye</span><span>Yiding Song</span><span>Yilun Du</span></p>
-  <p class="affil">Harvard University</p>
-  <p class="venue">NeurIPS 2026</p>
-  <div class="links"><a class="btn" href="assets/paper.pdf">Paper</a><span class="btn soon">arXiv (soon)</span><a class="btn" href="https://github.com/DozenDucc/compositional-concept-inference">Code</a></div>
-</header>
-<video class="frame" src="assets/coin.mp4" poster="assets/poster.jpg" controls autoplay muted loop playsinline preload="metadata" aria-label="COIN overview video"></video>
-<p class="tldr">Given a few demonstrations of a new task, COIN <span class="a">infers the concepts</span> behind them and <span class="b">composes</span> those concepts into actions.</p>
+<section class="hero"><div class="wrap">
+  <header>
+    <h1>Few-shot Task Learning via Compositional Concept Inference</h1>
+    <p class="authors"><span>Hanming Ye</span><span>Yiding Song</span><span>Yilun Du</span></p>
+    <p class="affil">Harvard University</p>
+    <p class="venue">NeurIPS 2026</p>
+    <div class="links"><a class="btn" href="assets/paper.pdf">Paper</a><span class="btn soon">arXiv (soon)</span><a class="btn" href="https://github.com/DozenDucc/compositional-concept-inference">Code</a></div>
+    <p class="tldr"><span class="tag">TL;DR</span>Given a few demonstrations of a new task, COIN <span class="a">infers the concepts</span> behind them and <span class="b">composes</span> those concepts into actions.</p>
+  </header>
+  <figure class="narrow" style="max-width:920px"><video src="assets/coin.mp4" poster="assets/poster.jpg" controls autoplay muted loop playsinline preload="metadata" aria-label="COIN overview video"></video></figure>
+</div></section>
 
-<section id="abstract"><h2>Abstract</h2><p>Humans can learn new tasks from just a few demonstrations. Prior methods like behavior cloning struggle to replicate this ability because they imitate demonstrations without learning the underlying concepts, such as goals, positional relations, and constraints. To address this challenge, we propose COIN, an approach that solves novel tasks by inferring familiar concepts from contextual demonstrations then composing them. We implement this approach with a diffusion model, and show that it is effective at few-shot learning across diverse domains. On tasks including object rearrangement and goal-oriented navigation, COIN recombines previously seen concepts to solve novel tasks at inference time. On the LIBERO robotics benchmark, COIN achieves a 96.6% average success rate on LIBERO-90, matching pretrained policies such as &pi;<sub>0</sub> with roughly 7&times; fewer parameters. When fine-tuning on unseen tasks with limited demonstrations, COIN outperforms baselines by an increased margin, highlighting the advantage of concept inference over end-to-end policy adaptation in the few-shot regime.</p></section>
+<section id="abstract"><div class="wrap">
+  <div class="head"><h2>Abstract</h2></div>
+  <p class="narrow">Humans can learn new tasks from just a few demonstrations. Prior methods like behavior cloning struggle to replicate this ability because they imitate demonstrations without learning the underlying concepts, such as goals, positional relations, and constraints. To address this challenge, we propose COIN, an approach that solves novel tasks by inferring familiar concepts from contextual demonstrations then composing them. We implement this approach with a diffusion model, and show that it is effective at few-shot learning across diverse domains. On tasks including object rearrangement and goal-oriented navigation, COIN recombines previously seen concepts to solve novel tasks at inference time. On the LIBERO robotics benchmark, COIN achieves a 96.6% average success rate on LIBERO-90, matching pretrained policies such as &pi;<sub>0</sub> with roughly 7&times; fewer parameters. When fine-tuning on unseen tasks with limited demonstrations, COIN outperforms baselines by an increased margin, highlighting the advantage of concept inference over end-to-end policy adaptation in the few-shot regime.</p>
+</div></section>
 
-<section id="method"><h2>Method</h2>
-  <figure><video class="frame clip" src="assets/method.mp4" poster="assets/method.jpg" muted loop playsinline preload="metadata" aria-label="Animation of COIN training: a context and a target demonstration are sampled from one training task; the encoder maps the context to K latents; the policy predicts the noise on the target actions; the action loss updates encoder and policy."></video>
-  <figcaption><b>COIN overview.</b> An encoder maps context demonstrations into K latent concepts. A policy predicts one noise term per latent and sums them. The encoder and policy are trained jointly with a single denoising loss on a target trajectory sampled independently of the context demonstrations.</figcaption></figure>
-</section>
-
-<section id="findings"><h2>Findings</h2>
-  <div class="block"><h3><span class="k">1</span>COIN infers concepts and composes them to solve unseen tasks</h3>
-    <figure><img src="assets/fig/mechanisms_a.png" alt="Composition of training concepts: relations learned in separate training tasks are inferred from a new demonstration and composed by the policy." width="1302" height="485">
-    <figcaption><b>Composition of training concepts.</b> COIN infers reusable concepts from demonstrations and composes them to solve unseen tasks, such as combining separately learned spatial relations into a new object arrangement.</figcaption></figure>
-    <figure><img src="assets/fig/obj_rearrangement.png" alt="Object rearrangement tasks and accuracy of COIN and baselines on training, compositional and novel-concept tasks, and accuracy against the number of latent concepts." width="2000" height="718">
-    <figcaption><b>Object rearrangement.</b> (a) Training tasks contain a single spatial relation between two objects. Held-out compositional tasks require several training relations at once, and novel-concept tasks require relations not seen in training. (b) COIN outperforms baselines on all categories of tasks. (c) Increasing the number of concept latents K improves accuracy on compositions of training concepts but has little effect on novel-concept tasks.</figcaption></figure>
-    <figure class="narrow"><img src="assets/fig/goal_navigation.png" alt="Goal-oriented navigation tasks and accuracy of COIN and baselines on training tasks, compositions, and compositions from new initial states." width="2000" height="942">
-    <figcaption><b>Goal-oriented navigation.</b> (a) Training tasks specify a single attribute, while held-out tasks require two attributes, such as navigating to the red bowl, and distractors share one attribute with the target. (b) COIN achieves the highest accuracy on training tasks, held-out compositions, and compositions evaluated from new initial states.</figcaption></figure>
+<section id="method"><div class="wrap">
+  <div class="head"><h2>Method</h2><p>Infer concepts from demonstrations, then compose them into actions.</p></div>
+  <figure class="card"><video class="clip" src="assets/method.mp4" poster="assets/method.jpg" muted loop playsinline preload="metadata" aria-label="Animation of COIN training: a context and a target demonstration are sampled from one training task; the encoder maps the context to K latents; the policy predicts the noise on the target actions; the action loss updates encoder and policy."></video>
+    <figcaption>The encoder and policy are trained jointly with a single denoising loss on a target trajectory sampled independently of the context demonstrations.</figcaption></figure>
+  <div class="when">
+    <div><h3>Training time:</h3><ul><li>Sample a context and a target demonstration of the same task.</li><li>The encoder maps the context into K latent concepts.</li><li>The diffusion policy predicts one noise term per latent and sums them.</li><li>A single denoising loss on the target trains encoder and policy jointly.</li></ul></div>
+    <div><h3>Test time:</h3><ul><li>Infer the latent concepts from a few demonstrations of the new task.</li><li>Compose them: the policy sums one noise prediction per latent to generate actions.</li></ul></div>
   </div>
-  <div class="block"><h3><span class="k">2</span>Demonstration-inferred concepts disambiguate the intended behavior</h3>
-    <div class="pair"><figure><img src="assets/fig/mechanisms_b.png" alt="Success rate of COIN, pi0 and Diffusion Policy with T5 on LIBERO-90 tasks, grouped by how many other tasks share the same language prompt." width="695" height="479">
-      <figcaption><b>Tasks that share a prompt.</b> Success rate on LIBERO-90 tasks, grouped by the number of other tasks with the same language prompt. Demonstration-inferred concepts select the intended behavior when prompts are shared, where language-conditioned policies degrade.</figcaption></figure>
-      <figure><div class="rolls trio"><video src="assets/roll/t010.mp4" poster="assets/roll/t010.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t025.mp4" poster="assets/roll/t025.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t031.mp4" poster="assets/roll/t031.jpg" muted loop playsinline preload="metadata"></video></div>
-      <figcaption>COIN rollouts on three LIBERO-90 tasks with the identical prompt &ldquo;put the black bowl on top of the cabinet&rdquo;. The scenes and the required motions differ.</figcaption></figure></div>
-  </div>
-  <div class="block"><h3><span class="k">3</span>Training the encoder and policy jointly works best</h3>
-    <p>Ablations. Success rate (%) on LIBERO-90.</p>
-    <div class="bars" role="img" aria-label="Success on LIBERO-90 when one component of COIN is changed"><div class="r coin"><span>COIN</span><span class="t"><i style="width:95.1%;background:#5F8AD0"></i></span><em>95.1</em></div><h4>Encoder trained with a separate objective</h4><div class="r"><span>Encoder loss: TecNets</span><span class="t"><i style="width:86.4%;background:#EBA86D"></i></span><em>86.4</em></div><div class="r"><span>Encoder loss: variational</span><span class="t"><i style="width:85.0%;background:#EBA86D"></i></span><em>85.0</em></div><h4>Conditioning on language or a task label instead of demonstrations</h4><div class="r"><span>Conditioning: trainable T5</span><span class="t"><i style="width:84.3%;background:#C893DA"></i></span><em>84.3</em></div><div class="r"><span>Conditioning: task label</span><span class="t"><i style="width:66.2%;background:#C893DA"></i></span><em>66.2</em></div><div class="r"><span>Conditioning: frozen T5</span><span class="t"><i style="width:64.5%;background:#C893DA"></i></span><em>64.5</em></div><h4>Context sampled differently</h4><div class="r"><span>Context: fixed pair</span><span class="t"><i style="width:80.7%;background:#92CD8A"></i></span><em>80.7</em></div><div class="r"><span>Context: target trajectory</span><span class="t"><i style="width:63.5%;background:#92CD8A"></i></span><em>63.5</em></div></div>
-  </div>
-</section>
+</div></section>
 
-<section id="libero"><h2>Results on LIBERO</h2>
-  <div class="tables">
-    <div class="tw"><table><caption><b>LIBERO-90</b> comparison.</caption><thead><tr><th>Method</th><th>LIBERO-90</th></tr></thead><tbody>
+<section id="findings"><div class="wrap">
+  <div class="head"><p class="kicker">Finding 1</p><h2>COIN infers concepts and composes them to solve unseen tasks</h2><p>Trained on single concepts, COIN recombines them at inference time, with no weight update.</p></div>
+  <div class="tabs" role="tablist" aria-label="Finding 1 figures"><button role="tab" aria-selected="true" data-tab="f1-obj">Object rearrangement</button><button role="tab" aria-selected="false" data-tab="f1-nav">Goal-oriented navigation</button></div>
+  <figure class="card" id="f1-obj" role="tabpanel"><img src="assets/fig/obj_rearrangement.png" alt="Object rearrangement tasks and accuracy of COIN and baselines on training, compositional and novel-concept tasks, and accuracy against the number of latent concepts." width="2000" height="718">
+    <figcaption>(a) Training tasks contain a single spatial relation between two objects. Held-out compositional tasks require several training relations at once, and novel-concept tasks require relations not seen in training. (b) COIN outperforms baselines on all categories of tasks. (c) Increasing the number of concept latents K improves accuracy on compositions of training concepts but has little effect on novel-concept tasks.</figcaption></figure>
+  <figure class="card" id="f1-nav" role="tabpanel" hidden><img class="w86" src="assets/fig/goal_navigation.png" alt="Goal-oriented navigation tasks and accuracy of COIN and baselines on training tasks, compositions, and compositions from new initial states." width="2000" height="942">
+    <figcaption>(a) Training tasks specify a single attribute, while held-out tasks require two attributes, such as navigating to the red bowl, and distractors share one attribute with the target. (b) COIN achieves the highest accuracy on training tasks, held-out compositions, and compositions evaluated from new initial states.</figcaption></figure>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head"><p class="kicker">Finding 2</p><h2>Demonstration-inferred concepts disambiguate the intended behavior</h2><p>When several tasks share a language prompt, a demonstration selects the intended one.</p></div>
+  <div class="card pair">
+    <figure><img src="assets/fig/mechanisms_b.png" alt="Success rate of COIN, pi0 and Diffusion Policy with T5 on LIBERO-90 tasks, grouped by how many other tasks share the same language prompt." width="695" height="479">
+      <figcaption>Success rate on LIBERO-90 tasks, grouped by the number of other tasks with the same language prompt.</figcaption></figure>
+    <figure><div class="rolls"><video src="assets/roll/t010.mp4" poster="assets/roll/t010.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t025.mp4" poster="assets/roll/t025.jpg" muted loop playsinline preload="metadata"></video><video src="assets/roll/t031.mp4" poster="assets/roll/t031.jpg" muted loop playsinline preload="metadata"></video></div>
+      <figcaption>COIN rollouts on three LIBERO-90 tasks with the identical prompt &ldquo;put the black bowl on top of the cabinet&rdquo;.</figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head"><p class="kicker">Finding 3</p><h2>Training the encoder and policy jointly works best</h2><p>Ablations. Success rate (%) on LIBERO-90.</p></div>
+  <div class="card"><div class="bars" role="img" aria-label="Success on LIBERO-90 when one component of COIN is changed"><div class="r coin"><span>COIN</span><span class="t"><i style="width:95.1%;background:#5F8AD0"></i></span><em>95.1</em></div><h4>Encoder trained with a separate objective</h4><div class="r"><span>Encoder loss: TecNets</span><span class="t"><i style="width:86.4%;background:#EBA86D"></i></span><em>86.4</em></div><div class="r"><span>Encoder loss: variational</span><span class="t"><i style="width:85.0%;background:#EBA86D"></i></span><em>85.0</em></div><h4>Conditioning on language or a task label instead of demonstrations</h4><div class="r"><span>Conditioning: trainable T5</span><span class="t"><i style="width:84.3%;background:#C893DA"></i></span><em>84.3</em></div><div class="r"><span>Conditioning: task label</span><span class="t"><i style="width:66.2%;background:#C893DA"></i></span><em>66.2</em></div><div class="r"><span>Conditioning: frozen T5</span><span class="t"><i style="width:64.5%;background:#C893DA"></i></span><em>64.5</em></div><h4>Context sampled differently</h4><div class="r"><span>Context: fixed pair</span><span class="t"><i style="width:80.7%;background:#92CD8A"></i></span><em>80.7</em></div><div class="r"><span>Context: target trajectory</span><span class="t"><i style="width:63.5%;background:#92CD8A"></i></span><em>63.5</em></div></div></div>
+</div></section>
+
+<section id="benchmarks"><div class="wrap">
+  <div class="head"><h2>Benchmarks</h2><p>Results on LIBERO.</p></div>
+  <div class="card"><div class="tables">
+    <div class="tw"><table><caption>LIBERO-90 comparison</caption><thead><tr><th>Method</th><th>LIBERO-90</th></tr></thead><tbody>
       <tr><td>Diffusion Policy</td><td>64.5</td></tr><tr><td>BAKU</td><td>90.0</td></tr><tr><td>MoDE</td><td>91.0</td></tr><tr><td>&pi;<sub>0</sub></td><td>92.3</td></tr><tr><td>FLOWER</td><td>94.7</td></tr><tr><td>COIN</td><td>96.6 &plusmn; 0.2</td></tr></tbody></table></div>
-    <div class="tw"><table><caption><b>Few-shot learning</b> of held-out tasks.</caption><thead><tr><th>Method</th><th>1 demo</th><th>5 demos</th></tr></thead><tbody>
+    <div class="tw"><table><caption>Few-shot learning of held-out tasks</caption><thead><tr><th>Method</th><th>1 demo</th><th>5 demos</th></tr></thead><tbody>
       <tr><td>Language (trainable T5)</td><td>39.8</td><td>67.2 &plusmn; 0.4</td></tr><tr><td>In-context</td><td>38.5</td><td>70.5</td></tr><tr><td>&pi;<sub>0</sub></td><td>36.5</td><td>59.5</td></tr><tr><td>TecNets</td><td>33.6 &plusmn; 0.4</td><td>64.3</td></tr><tr><td>Task label</td><td>25.3</td><td>65.5 &plusmn; 1.4</td></tr><tr><td>COIN</td><td>52.3 &plusmn; 4.4</td><td>77.5 &plusmn; 0.3</td></tr></tbody></table></div>
-  </div>
-  <figure><div class="three"><div><img src="assets/fig/fewshot_a.png" alt="Few-shot fine-tuning success against demonstrations per task for COIN, pi0 and Diffusion Policy." width="914" height="783">(a) Few-shot fine-tuning</div><div><img src="assets/fig/fewshot_b.png" alt="Freezing parts of COIN during fine-tuning." width="1000" height="707">(b) Freezing components</div><div><img src="assets/fig/fewshot_c.png" alt="Effect of the latent dimension." width="1000" height="668">(c) Latent dimension</div></div>
-  <figcaption><b>Few-shot fine-tuning and latent dimension on LIBERO.</b> (a) Models are pretrained on LIBERO-80 and fine-tuned on held-out tasks with a limited number of demonstrations per task. COIN outperforms Diffusion Policy at every budget and &pi;<sub>0</sub> up to 25 demonstrations. (b) Freezing the denoising backbone performs similarly to full fine-tuning, while freezing the demonstration encoder hurts performance in low-data regimes. (c) Intermediate latent sizes perform best.</figcaption></figure>
-</section>
+  </div></div>
+  <figure class="card"><div class="three"><div><img src="assets/fig/fewshot_a.png" alt="Few-shot fine-tuning success against demonstrations per task for COIN, pi0 and Diffusion Policy." width="914" height="783">(a) Few-shot fine-tuning</div><div><img src="assets/fig/fewshot_b.png" alt="Freezing parts of COIN during fine-tuning." width="1000" height="707">(b) Freezing components</div><div><img src="assets/fig/fewshot_c.png" alt="Effect of the latent dimension." width="1000" height="668">(c) Latent dimension</div></div>
+    <figcaption>(a) Models are pretrained on LIBERO-80 and fine-tuned on held-out tasks with a limited number of demonstrations per task. COIN outperforms Diffusion Policy at every budget and &pi;<sub>0</sub> up to 25 demonstrations. (b) Freezing the denoising backbone performs similarly to full fine-tuning, while freezing the demonstration encoder hurts performance in low-data regimes. (c) Intermediate latent sizes perform best.</figcaption></figure>
+</div></section>
 
-<section id="bibtex"><h2>BibTeX</h2><pre>@inproceedings{ye2026coin,
+<section id="bibtex"><div class="wrap">
+  <div class="head"><h2>BibTeX</h2></div>
+  <div class="bib narrow"><button type="button" id="copybib">Copy</button><pre id="bib">@inproceedings{ye2026coin,
   title     = {Few-shot Task Learning via Compositional Concept Inference},
   author    = {Ye, Hanming and Song, Yiding and Du, Yilun},
   booktitle = {Advances in Neural Information Processing Systems},
   year      = {2026}
-}</pre></section>
-<footer>Few-shot Task Learning via Compositional Concept Inference &middot; NeurIPS 2026</footer>
+}</pre></div>
+</div></section>
 </main>
+<footer>Few-shot Task Learning via Compositional Concept Inference &middot; NeurIPS 2026</footer>
 <script>
-/* rollouts play only while they are on screen */
+/* clips play only while they are on screen */
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), {threshold: 0.35}) : null;
 document.querySelectorAll('.rolls video, video.clip').forEach(v => { if (io) io.observe(v); else v.setAttribute('autoplay', ''); });
-
+/* tabs */
+document.querySelectorAll('.tabs').forEach(tabs => tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  tabs.querySelectorAll('button').forEach(x => { const on = x === b; x.setAttribute('aria-selected', String(on)); document.getElementById(x.dataset.tab).hidden = !on; });
+})));
+/* copy BibTeX */
+document.getElementById('copybib').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('bib').textContent); e.target.textContent = 'Copied'; } catch (err) { const r = document.createRange(); r.selectNodeContents(document.getElementById('bib')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Selected'; }
+  setTimeout(() => { e.target.textContent = 'Copy'; }, 1600);
+});
 </script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+task_idx,task_name,success_rate,successes,total_rollouts
+0,KITCHEN_SCENE10_close_the_top_drawer_of_the_cabinet,1.000,1,1
+9,KITCHEN_SCENE1_put_the_black_bowl_on_the_plate,1.000,1,1
+10,KITCHEN_SCENE1_put_the_black_bowl_on_top_of_the_cabinet,1.000,1,1
+18,KITCHEN_SCENE3_put_the_frying_pan_on_the_stove,1.000,1,1
+25,KITCHEN_SCENE4_put_the_black_bowl_on_top_of_the_cabinet,1.000,1,1
+31,KITCHEN_SCENE5_put_the_black_bowl_on_top_of_the_cabinet,1.000,1,1
+39,KITCHEN_SCENE8_turn_off_the_stove,1.000,1,1
+47,LIVING_ROOM_SCENE1_pick_up_the_cream_cheese_box_and_put_it_in_the_basket,1.000,1,1
+60,LIVING_ROOM_SCENE4_pick_up_the_black_bowl_on_the_left_and_put_it_in_the_tray,1.000,1,1
+73,STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_front_compartment_of_the_caddy,1.000,1,1
+,AVERAGE,1.000,,

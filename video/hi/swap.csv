@@ -1,0 +1,3 @@
+task_idx,task_name,success_rate,successes,total_rollouts
+10,KITCHEN_SCENE1_put_the_black_bowl_on_top_of_the_cabinet,0.000,0,1
+,AVERAGE,0.000,,

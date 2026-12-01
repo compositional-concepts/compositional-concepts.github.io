@@ -1,0 +1,72 @@
+{
+ "STUDY_SCENE2_pick_up_the_book_and_place_it_in_the_right_compartment_of_the_caddy": [
+  13,
+  22,
+  28,
+  31,
+  35
+ ],
+ "STUDY_SCENE3_pick_up_the_book_and_place_it_in_the_front_compartment_of_the_caddy": [
+  3,
+  17,
+  19,
+  30,
+  43
+ ],
+ "STUDY_SCENE3_pick_up_the_book_and_place_it_in_the_left_compartment_of_the_caddy": [
+  4,
+  9,
+  20,
+  33,
+  37
+ ],
+ "STUDY_SCENE3_pick_up_the_book_and_place_it_in_the_right_compartment_of_the_caddy": [
+  5,
+  13,
+  15,
+  26,
+  38
+ ],
+ "STUDY_SCENE3_pick_up_the_red_mug_and_place_it_to_the_right_of_the_caddy": [
+  9,
+  11,
+  19,
+  25,
+  34
+ ],
+ "STUDY_SCENE3_pick_up_the_white_mug_and_place_it_to_the_right_of_the_caddy": [
+  2,
+  11,
+  21,
+  30,
+  45
+ ],
+ "STUDY_SCENE4_pick_up_the_book_in_the_middle_and_place_it_on_the_cabinet_shelf": [
+  11,
+  13,
+  15,
+  18,
+  27
+ ],
+ "STUDY_SCENE4_pick_up_the_book_on_the_left_and_place_it_on_top_of_the_shelf": [
+  15,
+  19,
+  28,
+  35,
+  42
+ ],
+ "STUDY_SCENE4_pick_up_the_book_on_the_right_and_place_it_on_the_cabinet_shelf": [
+  2,
+  6,
+  15,
+  24,
+  37
+ ],
+ "STUDY_SCENE4_pick_up_the_book_on_the_right_and_place_it_under_the_cabinet_shelf": [
+  1,
+  14,
+  21,
+  27,
+  46
+ ]
+}

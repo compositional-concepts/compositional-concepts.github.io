@@ -1,0 +1,36 @@
+# Python 3.12, CUDA 12.8. Install PyTorch first:
+#   pip install torch==2.7.0 torchvision==0.22.0 --index-url https://download.pytorch.org/whl/cu128
+# then:  pip install -r requirements.txt
+
+numpy==1.26.4
+einops==0.8.2
+tqdm==4.67.3
+h5py==3.10.0
+opencv-python-headless==4.10.0.84
+diffusers==0.36.0
+transformers==5.1.0
+safetensors==0.7.0
+huggingface-hub==1.4.1
+scipy==1.17.0
+matplotlib==3.10.8
+imageio==2.37.2
+
+# LIBERO simulation stack (libero 0.1.1 is the packaged LIBERO used for the paper)
+libero==0.1.1
+robosuite==1.4.0
+robomimic==0.2.0
+bddl==1.0.1
+mujoco==3.5.0
+gymnasium==1.2.3
+hydra-core==1.3.2
+omegaconf==2.3.0
+numba==0.63.1
+easydict==1.13
+glfw==2.10.0
+future==1.0.0
+cloudpickle==3.1.2
+thop==0.1.1.post2209072238
+
+# Optional: experiment logging, and the language baselines' tokenizer
+wandb==0.25.0
+sentencepiece

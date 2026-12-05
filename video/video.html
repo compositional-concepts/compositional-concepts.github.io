@@ -18,6 +18,8 @@
   .cap b { font-weight:600; }
   .sub b { font-weight:700; color:#1f2933; }
   .sub { position:absolute; left:94px; top:146px; font-size:31px; line-height:1.32; font-weight:500; color:#46515d; white-space:nowrap; letter-spacing:-0.005em; }
+  .sub.big { font-size:40px; }
+  .sub.big .stepn { width:50px; height:50px; line-height:50px; font-size:28px; margin-right:16px; vertical-align:4px; }
   .stepn { display:inline-block; width:38px; height:38px; line-height:38px; border-radius:50%; background:#E2A32B; color:#fff; text-align:center; font-size:22px; font-weight:700; margin-right:12px; vertical-align:2px; }
   .num { display:inline-block; width:54px; height:54px; line-height:54px; border-radius:50%; background:#1f2933; color:#fff;
          text-align:center; font-size:30px; font-weight:600; margin-right:18px; vertical-align:3px; }
@@ -106,13 +108,13 @@ async function preload(){ const jobs=[]; for(const name in CLIPS){ IMGS[name]=[]
 /* one-line captions */
 const capLayer=document.getElementById('caps'); const CAPS=[];
 function caption(a,b,html){ const d=document.createElement('div'); d.className='cap'; d.innerHTML=html; d.style.opacity=0; capLayer.appendChild(d); CAPS.push({a,b,d}); }
-const SUBS=[]; function sub(a,b,html){ const d=document.createElement('div'); d.className='sub'; d.innerHTML=html; d.style.opacity=0; capLayer.appendChild(d); SUBS.push({a,b,d}); }
+const SUBS=[]; function sub(a,b,html,cls=''){ const d=document.createElement('div'); d.className='sub '+cls; d.innerHTML=html; d.style.opacity=0; capLayer.appendChild(d); SUBS.push({a,b,d}); }
 const hl=(s,c)=>`<b style="color:${c}">${s}</b>`;
 function axes(g,x,y,w,h,o){ E('line',{x1:x,y1:y+h,x2:x+w,y2:y+h,stroke:C.ink,'stroke-width':3},g); E('line',{x1:x,y1:y,x2:x,y2:y+h,stroke:C.ink,'stroke-width':3},g);
   (o.yticks||[]).forEach(v=>{ const yy=y+h-(v-o.y0)/(o.y1-o.y0)*h; E('line',{x1:x,y1:yy,x2:x+w,y2:yy,stroke:'#e7eaee','stroke-width':2},g); T(g,x-14,yy+9,o.fmt?o.fmt(v):String(v),o.ts||26,{anchor:'end',fill:C.muted}); }); }
 
 /* ---------------------------------------------------------------- timeline */
-const TL={ title:[0,3.2], mot:[3.2,10.2], m1:[10.2,18.8], m2:[18.8,27.4], train:[27.4,36.8], find:[36.8,40.4], f1a:[40.4,48.4], f1o:[48.4,58.4], f1b:[58.4,69.0], f2:[69.0,77.4], f3:[77.4,90.8], end:[90.8,94.4] };
+const TL={ title:[0,3.2], mot:[3.2,10.2], m1:[10.2,16.4], m2:[16.4,22.6], train:[22.6,32.0], find:[32.0,35.6], f1a:[35.6,43.6], f1o:[43.6,53.6], f1b:[53.6,64.2], f2:[64.2,72.6], f3:[72.6,85.0], end:[85.0,88.6] };
 const DURATION=TL.end[1]; const UPD=[];
 
 /* real data from the domain */
@@ -165,8 +167,8 @@ function img(parent,href,x,y,w,h,rx=14){ const id='imgclip'+(IMGN++); const cp=E
 
 /* ================================================================ method: infer, then compose (shared pipeline) */
 (function(){ const [a1,b1]=TL.m1, [a2,b2]=TL.m2; const root=E('g'); const g=E('g',{},root);
-  caption(a1,b1,`First, ${hl('infer the concepts','#B97D0C')} behind the demonstrations.`);
-  caption(a2,b2,`Then ${hl('compose','#3F66A8')} them: one prediction per concept, added together.`);
+  caption(a1,b1,`First, use contextual demonstrations to ${hl('infer task concepts','#B97D0C')}.`);
+  caption(a2,b2,`Then ${hl('compose','#3F66A8')} action predictions conditioned on each concept.`);
   const DX=70, DS=190, DY=[282,492,702];
   const taskT=E('g',{},root); T(taskT,462,590,'“Arrange three',37,{anchor:'end',weight:500}); T(taskT,462,638,'shapes as such.”',37,{anchor:'end',weight:500});
   const lblD=label(g,DX,256,'Demonstrations');
@@ -197,7 +199,7 @@ function img(parent,href,x,y,w,h,rx=14){ const id='imgclip'+(IMGN++); const cp=E
   const eq=E('g',{},g); const et=T(eq,1025,400,'',44,{anchor:'middle',weight:600});
   E('tspan',{},et,'ε̂ = '); E('tspan',{fill:C.cAtext},et,'ε(z'); E('tspan',{fill:C.cAtext,'font-size':28,dy:10},et,'1'); E('tspan',{fill:C.cAtext,dy:-10},et,')'); E('tspan',{},et,' + '); E('tspan',{fill:C.cBtext},et,'ε(z'); E('tspan',{fill:C.cBtext,'font-size':28,dy:10},et,'2'); E('tspan',{fill:C.cBtext,dy:-10},et,')');
   UPD.push(t=>{ const v=Math.min(lin(t,a1,a1+0.45),1-lin(t,b2-0.4,b2)); op(root,v); if(v<=0) return;
-    const l1=t-a1, l2=t-a2;
+    const SP=8.6/6.2, l1=(t-a1)*SP, l2=(t-a2)*SP;
     const k=pr(l2,0.0,1.1), sc=lerp(1.15,1,k), offx=lerp(420,0,k), offy=lerp(-86,26,k); g.setAttribute('transform',`translate(${offx} ${offy}) scale(${sc})`); op(taskT,lin(l1,0.3,0.8)*(1-lin(l2,-0.4,0.1)));
     op(lblD,lin(l1,0.2,0.6)); demos.forEach((d,i)=>op(d.gi,lin(l1,0.25+i*0.22,0.7+i*0.22)));
     op(enc,lin(l1,1.0,1.5)); demoArrows.forEach((A,i)=>A.set([DX+DS+10,A.y],[318,lerp(A.y,580,0.55)],pr(l1,1.1+i*0.08,1.7+i*0.08)));
@@ -225,8 +227,8 @@ function img(parent,href,x,y,w,h,rx=14){ const id='imgclip'+(IMGN++); const cp=E
 (function(){ const [a,b]=TL.train; const g=E('g');
   caption(a,b,`Train the ${hl('encoder','#B97D0C')} and ${hl('policy','#3F66A8')} jointly, with a single action loss.`);
   const st=(n,s)=>`<span class="stepn">${n}</span>${s}`;
-  sub(a+1.0,a+3.6,st(1,'Sample a context and a target demonstration of the same task.'));
-  sub(a+3.6,a+6.0,st(2,'Infer latents from the context, then predict actions.')); sub(a+6.0,b,st(3,'The action loss trains the encoder and policy jointly.'));
+  sub(a+1.0,a+3.6,st(1,'Sample a context and a target demonstration of the same task.'),'big');
+  sub(a+3.6,a+6.0,st(2,'Infer latents from the context, then predict actions.'),'big'); sub(a+6.0,b,st(3,'The action loss trains the encoder and policy jointly.'),'big');
   /* top: the demonstrations of one task, drawn as a stack of data */
   const D=TASKA.slice(0,6), N=D.length, cs=172, ox=20, oy=12, SW=cs+(N-1)*ox, SX=960-(SW+40+400)/2, SY=262; const cardP=i=>[SX+i*ox,SY+i*oy];
   const data=E('g',{},g); label(data,SX,SY-22,'Demonstrations of a training task'); T(data,SX+SW+40,SY+(cs+(N-1)*oy)/2+12,'“Triangle right of square.”',33,{weight:500});
@@ -274,7 +276,7 @@ const FIND=['Our method infers concepts and composes them to solve unseen tasks.
 (function(){ const [a,b]=TL.find; const g=E('g'); const x0=190;
   T(g,x0,336,'Findings',84,{weight:700,ls:'-0.02em'}); E('rect',{x:x0,y:368,width:120,height:7,rx:3.5,fill:C.amber},g);
   const rows=FIND.map((s,i)=>{ const gi=E('g',{},g); const y=512+i*138; E('circle',{cx:x0+40,cy:y-15,r:40,fill:C.ink},gi); T(gi,x0+40,y,String(i+1),42,{anchor:'middle',fill:'#fff',weight:600}); T(gi,x0+112,y,s,43,{weight:500}); return gi; });
-  UPD.push(t=>{ op(g,vis(t,a,b)); const lt=t-a; rows.forEach((r,i)=>op(r,lin(lt,0.4+i*0.55,0.9+i*0.55))); });
+  UPD.push(t=>{ op(g,vis(t,a,b)); const lt=t-a; rows.forEach(r=>op(r,lin(lt,0.4,0.9))); });
 })();
 
 /* ================================================================ finding 1 (a): it works, across three domains */
@@ -438,9 +440,9 @@ sub(TL.f3[0],TL.end[0]+0.4,'Ablations.');
     const bx=p.ex-10, by=AY+138, bw2=170, bh=120; E('line',{x1:p.ex+73,y1:AY+100,x2:p.ex+73,y2:by,stroke:C.salmonDeep,'stroke-width':4,'stroke-dasharray':'10 9','stroke-linecap':'round'},ga);
     E('rect',{x:bx,y:by,width:bw2,height:bh,rx:12,fill:'#fff',stroke:C.salmonDeep,'stroke-width':3},ga); T(ga,bx-16,by+bh/2+8,'metric loss',23,{anchor:'end',fill:C.salmonDeep,weight:600});
     const cols=[C.cA,C.cB,C.amber], cen=[[0.25,0.3],[0.75,0.35],[0.5,0.75]]; const dots=[]; for(let i=0;i<12;i++){ const k=i%3; dots.push({el:E('circle',{r:7,fill:cols[k]},ga),s:[0.12+0.76*rnd(i*3.3),0.15+0.7*rnd(i*5.1+1)],e:[cen[k][0]+0.1*(rnd(i*7)-.5),cen[k][1]+0.12*(rnd(i*9)-.5)]}); }
-    alts.push({g:ga,rows:[1,2],upd(u){ dots.forEach(d=>{ const e=ease(cl(u*1.7-0.25)); d.el.setAttribute('cx',bx+bw2*lerp(d.s[0],d.e[0],e)); d.el.setAttribute('cy',by+bh*lerp(d.s[1],d.e[1],e)); }); }}); }
-  { const ga=E('g',{},g); T(ga,LX,TY,'Language instead of demonstrations',31,{weight:600}); Pipe(ga,LX,AY,{text:['“triangle','right of','square”'],frozen:true,seed:9}); alts.push({g:ga,rows:[3,4,5],upd(){}}); }
-  { const ga=E('g',{},g); T(ga,LX,TY,'Context is the target itself',31,{weight:600}); Pipe(ga,LX,AY+16,{joint:true,same:true,seed:11}); alts.push({g:ga,rows:[6,7],upd(){}}); }
+    alts.push({g:ga,rows:[1],upd(u){ dots.forEach(d=>{ const e=ease(cl(u*1.7-0.25)); d.el.setAttribute('cx',bx+bw2*lerp(d.s[0],d.e[0],e)); d.el.setAttribute('cy',by+bh*lerp(d.s[1],d.e[1],e)); }); }}); }
+  { const ga=E('g',{},g); T(ga,LX,TY,'Language instead of demonstrations',31,{weight:600}); Pipe(ga,LX,AY,{text:['“triangle','right of','square”'],frozen:true,seed:9}); alts.push({g:ga,rows:[5],upd(){}}); }
+  { const ga=E('g',{},g); T(ga,LX,TY,'Context is the target itself',31,{weight:600}); Pipe(ga,LX,AY+16,{joint:true,same:true,seed:11}); alts.push({g:ga,rows:[7],upd(){}}); }
   /* right: the comparison, static */
   const gR=E('g',{},g); const x0=1500, x1=1850, W=x1-x0, rowH=58, full=95.1; const PXv=v=>x0+W*v/100;
   label(gR,1190,270,'Success on LIBERO-90');
@@ -449,7 +451,7 @@ sub(TL.f3[0],TL.end[0]+0.4,'Ablations.');
   const items=rows.map((r,i)=>{ const gi=E('g',{},gR); T(gi,x0-16,ry[i]+rowH/2+9,r[0],i?25:30,{anchor:'end',weight:i?400:700}); E('rect',{x:x0,y:ry[i]+8,width:W*full/100,height:rowH-16,rx:6,fill:'#eef0f3'},gi); E('rect',{x:x0,y:ry[i]+8,width:W*r[1]/100,height:rowH-16,rx:6,fill:r[2]},gi); T(gi,PXv(r[1])-10,ry[i]+rowH/2+9,r[1].toFixed(1),25,{anchor:'end',weight:600,fill:i?C.ink:'#fff'}); return gi; });
   E('line',{x1:PXv(full),y1:292,x2:PXv(full),y2:868,stroke:C.blueDeep,'stroke-width':3,'stroke-dasharray':'8 8'},gR);
   const end=document.getElementById('end'); document.getElementById('endurl').textContent=URL_TEXT;
-  const slots=[[1.4,5.0],[5.0,8.6],[8.6,12.2]];
+  const slots=[[1.4,5.0],[5.0,8.6],[8.6,13.2]];
   UPD.push(t=>{ const v=lin(t,a,a+0.45); op(g,v); if(t<a-0.1){ end.style.opacity=0; return; } const lt=t-a;
     op(gC,lin(lt,0.3,0.9)); op(gR,lin(lt,0.8,1.4));
     let active=null; alts.forEach((al,i)=>{ const [s,e]=slots[i]; const w=win(lt,s,e,0.4); op(al.g,w); if(w>0) al.upd(lin(lt,s,e)); if(lt>=s+0.2&&lt<e-0.2) active=al.rows; });

@@ -12,7 +12,7 @@ The site is hosted by GitHub. It stays up without this machine or any session ru
 - `video/` is the source of the overview video.
   - `video.html` is the whole animation: one HTML file, a pure function of time (`seek(t)`).
   - `clips/`, `img/`, `fonts/`, `logo/`, `*.js` data files are its inputs.
-  - `coin_video_v12.mp4` is the final render that is on the site.
+  - `coin_video_v13.mp4` is the final render that is on the site.
 - `web/inline_preview.py` builds a single-file preview of the site.
 
 ## Rendering the video
